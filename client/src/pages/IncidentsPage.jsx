@@ -35,7 +35,12 @@ export function IncidentsPage() {
   const debouncedSearch = useDebounce(search, 250);
   const hasActiveFilters = Boolean(search || serviceId || severity || status);
 
-  const { data: servicesData } = useServices({ limit: 50 });
+  const {
+    data: servicesData,
+    isLoading: servicesLoading,
+    error: servicesError,
+    refetch: refetchServices,
+  } = useServices({ limit: 50 });
   const services = servicesData?.services || [];
 
   const { data, isLoading, error, refetch } = useIncidents({
@@ -83,12 +88,16 @@ export function IncidentsPage() {
       header: 'Service',
       render: (inc) => (
         <div className="flex flex-wrap items-center gap-2">
-          <Link
-            to={`/services/${inc.serviceId}`}
-            className="text-xs font-medium text-slate-200 hover:text-indigo-300"
-          >
-            {inc.service?.name || 'Service'}
-          </Link>
+          {inc.serviceId ? (
+            <Link
+              to={`/services/${inc.serviceId}`}
+              className="text-xs font-medium text-slate-200 hover:text-indigo-300"
+            >
+              {inc.service?.name || 'Service'}
+            </Link>
+          ) : (
+            <span className="text-xs italic text-slate-400">Deleted service</span>
+          )}
           {inc.service?.environment && (
             <EnvironmentBadge environment={inc.service.environment} />
           )}
@@ -159,6 +168,20 @@ export function IncidentsPage() {
       </div>
 
       <FeedbackBanner feedback={feedback} onDismiss={() => setFeedback(null)} />
+
+      {servicesError && (
+        <div
+          role="alert"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-rose-500/30 bg-rose-950/30 px-4 py-3 text-xs text-rose-200"
+        >
+          <span>
+            Unable to load services directory: {servicesError.message || 'Unknown error'}
+          </span>
+          <Button size="sm" variant="secondary" onClick={() => refetchServices()}>
+            Retry Services
+          </Button>
+        </div>
+      )}
 
       {/* Search & Filters */}
       <div className="grid gap-3 rounded-xl border border-slate-800 bg-slate-900/70 p-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -258,9 +281,13 @@ export function IncidentsPage() {
         emptyDescription={
           hasActiveFilters
             ? 'Try adjusting or clearing your search and filters.'
-            : services.length === 0
-              ? 'Register a service first to report incidents against it.'
-              : 'No incidents have been reported yet.'
+            : servicesError
+              ? 'Unable to verify available services while the service directory failed to load.'
+              : servicesLoading
+                ? 'Loading service directory...'
+                : services.length === 0
+                  ? 'Register a service first to report incidents against it.'
+                  : 'No incidents have been reported yet.'
         }
         emptyAction={
           hasActiveFilters ? (

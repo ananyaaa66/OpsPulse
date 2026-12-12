@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import {
@@ -15,6 +15,8 @@ import { getErrorMessage } from '../../lib/utils';
 export function TransitionDeploymentModal({ deployment, onClose, onSuccess }) {
   const transitionMutation = useTransitionDeployment();
   const [serverError, setServerError] = useState(null);
+  const wasOpenRef = useRef(false);
+  const lastDeploymentIdRef = useRef(null);
 
   const allowedNext = deployment
     ? ALLOWED_DEPLOYMENT_TRANSITIONS[deployment.status] || []
@@ -36,14 +38,22 @@ export function TransitionDeploymentModal({ deployment, onClose, onSuccess }) {
   });
 
   useEffect(() => {
-    if (!deployment) return;
-    const nextOptions = ALLOWED_DEPLOYMENT_TRANSITIONS[deployment.status] || [];
-    setServerError(null);
-    reset({
-      status: nextOptions[0] || deployment.status,
-      failureReason: '',
-      rollbackReason: '',
-    });
+    const isOpen = Boolean(deployment);
+    const currentId = deployment?.id || null;
+    if (
+      isOpen &&
+      (!wasOpenRef.current || lastDeploymentIdRef.current !== currentId)
+    ) {
+      const nextOptions = ALLOWED_DEPLOYMENT_TRANSITIONS[deployment.status] || [];
+      setServerError(null);
+      reset({
+        status: nextOptions[0] || deployment.status,
+        failureReason: '',
+        rollbackReason: '',
+      });
+    }
+    wasOpenRef.current = isOpen;
+    lastDeploymentIdRef.current = currentId;
   }, [deployment, reset]);
 
   const selectedStatus = watch('status');

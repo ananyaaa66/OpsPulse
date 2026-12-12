@@ -17,10 +17,16 @@ export function CreateIncidentModal({
   onSuccess,
 }) {
   const createMutation = useCreateIncident();
-  const { data: servicesData } = useServices({ limit: 50 }, { enabled: isOpen });
+  const {
+    data: servicesData,
+    isLoading: servicesLoading,
+    error: servicesError,
+    refetch: refetchServices,
+  } = useServices({ limit: 50 }, { enabled: isOpen });
   const services = servicesData?.services || [];
   const [serverError, setServerError] = useState(null);
   const wasOpenRef = useRef(false);
+  const userSelectedServiceRef = useRef(false);
 
   const {
     register,
@@ -51,6 +57,7 @@ export function CreateIncidentModal({
 
   useEffect(() => {
     if (isOpen && !wasOpenRef.current) {
+      userSelectedServiceRef.current = false;
       setServerError(null);
       reset({
         serviceId: defaultServiceId || services[0]?.id || '',
@@ -64,19 +71,19 @@ export function CreateIncidentModal({
   }, [isOpen, defaultServiceId, services, reset]);
 
   useEffect(() => {
-    if (!isOpen || services.length === 0) return;
-    if (!getValues('serviceId')) {
-      const fallback =
-        services.find((s) => s.id === defaultServiceId) || services[0];
-      if (fallback) {
-        setValue('serviceId', fallback.id);
-      }
+    if (!isOpen || services.length === 0 || userSelectedServiceRef.current) return;
+    const currentId = getValues('serviceId');
+    const preferred =
+      services.find((s) => s.id === (currentId || defaultServiceId)) || services[0];
+    if (preferred) {
+      setValue('serviceId', preferred.id);
     }
   }, [isOpen, services, defaultServiceId, getValues, setValue]);
 
   const serviceField = register('serviceId');
 
   function handleServiceChange(event) {
+    userSelectedServiceRef.current = true;
     serviceField.onChange(event);
     setValue('deploymentId', '');
   }
@@ -121,11 +128,24 @@ export function CreateIncidentModal({
           </div>
         )}
 
+        {servicesError && (
+          <div
+            role="alert"
+            className="flex items-center justify-between gap-2 rounded-lg border border-rose-500/30 bg-rose-950/30 px-3 py-2 text-xs text-rose-300"
+          >
+            <span>{getErrorMessage(servicesError, 'Failed to load services')}</span>
+            <Button type="button" size="sm" variant="secondary" onClick={() => refetchServices()}>
+              Retry
+            </Button>
+          </div>
+        )}
+
         <div className="grid gap-4 sm:grid-cols-2">
           <FormField
             label="Affected Service"
             htmlFor="inc-service"
             error={errors.serviceId?.message}
+            hint={servicesLoading ? 'Loading services...' : undefined}
             required
           >
             <Select
@@ -134,8 +154,12 @@ export function CreateIncidentModal({
               ref={serviceField.ref}
               onBlur={serviceField.onBlur}
               onChange={handleServiceChange}
+              value={selectedServiceId || ''}
+              disabled={servicesLoading}
             >
-              <option value="">Select a service...</option>
+              <option value="">
+                {servicesLoading ? 'Loading services...' : 'Select a service...'}
+              </option>
               {services.map((svc) => (
                 <option key={svc.id} value={svc.id}>
                   {svc.name}

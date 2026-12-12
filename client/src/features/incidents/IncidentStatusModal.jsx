@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import {
@@ -15,6 +15,8 @@ import { getErrorMessage } from '../../lib/utils';
 export function IncidentStatusModal({ incident, isOpen, onClose, onSuccess }) {
   const transitionMutation = useTransitionIncidentStatus();
   const [serverError, setServerError] = useState(null);
+  const wasOpenRef = useRef(false);
+  const lastIncidentIdRef = useRef(null);
 
   const allowedNext = incident
     ? ALLOWED_INCIDENT_TRANSITIONS[incident.status] || []
@@ -34,13 +36,21 @@ export function IncidentStatusModal({ incident, isOpen, onClose, onSuccess }) {
   });
 
   useEffect(() => {
-    if (!isOpen || !incident) return;
-    const nextOptions = ALLOWED_INCIDENT_TRANSITIONS[incident.status] || [];
-    setServerError(null);
-    reset({
-      status: nextOptions[0] || incident.status,
-      message: '',
-    });
+    const currentId = incident?.id || null;
+    if (
+      isOpen &&
+      incident &&
+      (!wasOpenRef.current || lastIncidentIdRef.current !== currentId)
+    ) {
+      const nextOptions = ALLOWED_INCIDENT_TRANSITIONS[incident.status] || [];
+      setServerError(null);
+      reset({
+        status: nextOptions[0] || incident.status,
+        message: '',
+      });
+    }
+    wasOpenRef.current = isOpen;
+    lastIncidentIdRef.current = currentId;
   }, [isOpen, incident, reset]);
 
   async function onSubmit(values) {

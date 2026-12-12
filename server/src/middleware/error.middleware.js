@@ -29,10 +29,18 @@ function errorMiddleware(err, req, res, next) {
       field: issue.path.join('.'),
       message: issue.message,
     }));
+  } else if (err && (err.type === 'entity.too.large' || err.status === 413)) {
+    statusCode = 413;
+    code = 'PAYLOAD_TOO_LARGE';
+    message = 'Request payload exceeds the maximum allowed size';
   } else if (err instanceof SyntaxError && err.status === 400 && 'body' in err) {
     statusCode = 400;
     code = 'INVALID_JSON';
     message = 'Malformed JSON request body';
+  } else if (err && err.name === 'VersionError') {
+    statusCode = 409;
+    code = 'CONFLICT';
+    message = 'Resource was modified concurrently; please refresh and retry';
   } else if (err instanceof mongoose.Error.CastError) {
     statusCode = 400;
     code = 'INVALID_ID';

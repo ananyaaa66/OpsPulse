@@ -1,3 +1,4 @@
+const mongoose = require('mongoose');
 const {
   Incident,
   ALLOWED_INCIDENT_TRANSITIONS,
@@ -226,33 +227,57 @@ async function updateIncident(ownerId, incidentId, updates) {
   }
 
   const previousSeverity = incident.severity;
+  const setFields = {};
 
   if (updates.title !== undefined) {
-    incident.title = updates.title;
+    setFields.title = updates.title;
   }
   if (updates.description !== undefined) {
-    incident.description = updates.description;
+    setFields.description = updates.description;
   }
   if (updates.severity !== undefined) {
-    incident.severity = updates.severity;
+    setFields.severity = updates.severity;
   }
 
-  if (updates.severity && updates.severity !== previousSeverity) {
-    incident.updates.push({
-      message: `Severity changed from ${previousSeverity} to ${updates.severity}`,
-      status: null,
-      createdBy: ownerId,
-      createdAt: new Date(),
-    });
+  const severityChanged = Boolean(updates.severity && updates.severity !== previousSeverity);
+  const filter = severityChanged
+    ? { _id: incidentId, ownerId, severity: previousSeverity }
+    : { _id: incidentId, ownerId };
+
+  const updateDoc = severityChanged
+    ? {
+        $set: setFields,
+        $push: {
+          updates: {
+            _id: new mongoose.Types.ObjectId(),
+            message: `Severity changed from ${previousSeverity} to ${updates.severity}`,
+            status: null,
+            createdBy: ownerId,
+            createdAt: new Date(),
+          },
+        },
+      }
+    : { $set: setFields };
+
+  const updated = await Incident.findOneAndUpdate(filter, updateDoc, {
+    new: true,
+    runValidators: true,
+  })
+    .populate('serviceId', 'name environment operationalStatus')
+    .populate('updates.createdBy', 'name email');
+
+  if (!updated) {
+    const latest = await Incident.findOne({ _id: incidentId, ownerId });
+    if (!latest) {
+      throw new NotFoundError('Incident not found', 'INCIDENT_NOT_FOUND');
+    }
+    throw new ConflictError(
+      'Incident severity changed concurrently; please refresh and retry',
+      'CONFLICT'
+    );
   }
 
-  await incident.save();
-  await incident.populate([
-    { path: 'serviceId', select: 'name environment operationalStatus' },
-    { path: 'updates.createdBy', select: 'name email' },
-  ]);
-
-  return formatIncident(incident);
+  return formatIncident(updated);
 }
 
 /**
@@ -264,34 +289,56 @@ async function transitionIncidentStatus(ownerId, incidentId, payload) {
     throw new NotFoundError('Incident not found', 'INCIDENT_NOT_FOUND');
   }
 
-  assertValidIncidentTransition(incident.status, payload.status);
-
   const previousStatus = incident.status;
-  const now = new Date();
+  assertValidIncidentTransition(previousStatus, payload.status);
 
-  incident.status = payload.status;
+  const now = new Date();
+  const statusFields = { status: payload.status };
 
   if (payload.status === 'resolved') {
-    incident.resolvedAt = now;
+    statusFields.resolvedAt = now;
   } else if (previousStatus === 'resolved') {
-    incident.resolvedAt = null;
+    statusFields.resolvedAt = null;
   }
 
-  incident.updates.push({
+  const entry = {
+    _id: new mongoose.Types.ObjectId(),
     message:
       payload.message || `Status changed from ${previousStatus} to ${payload.status}`,
     status: payload.status,
     createdBy: ownerId,
     createdAt: now,
-  });
+  };
 
-  await incident.save();
-  await incident.populate([
-    { path: 'serviceId', select: 'name environment operationalStatus' },
-    { path: 'updates.createdBy', select: 'name email' },
-  ]);
+  const updated = await Incident.findOneAndUpdate(
+    { _id: incidentId, ownerId, status: previousStatus },
+    {
+      $set: statusFields,
+      $push: { updates: entry },
+    },
+    { new: true, runValidators: true }
+  )
+    .populate('serviceId', 'name environment operationalStatus')
+    .populate('updates.createdBy', 'name email');
 
-  return formatIncident(incident);
+  if (!updated) {
+    const latest = await Incident.findOne({ _id: incidentId, ownerId });
+    if (!latest) {
+      throw new NotFoundError('Incident not found', 'INCIDENT_NOT_FOUND');
+    }
+    assertValidIncidentTransition(latest.status, payload.status);
+    throw new ConflictError(
+      'Incident state changed concurrently; please retry',
+      'INVALID_STATE_TRANSITION',
+      {
+        currentStatus: latest.status,
+        targetStatus: payload.status,
+        allowedTransitions: ALLOWED_INCIDENT_TRANSITIONS[latest.status] || [],
+      }
+    );
+  }
+
+  return formatIncident(updated);
 }
 
 /**
@@ -306,28 +353,33 @@ async function getIncidentUpdates(ownerId, incidentId) {
  * Appends a chronological incident timeline update without mutating status or previous entries.
  */
 async function addIncidentUpdate(ownerId, incidentId, payload) {
-  const incident = await Incident.findOne({ _id: incidentId, ownerId });
-  if (!incident) {
+  const now = new Date();
+  const addedSubdocObjectId = new mongoose.Types.ObjectId();
+
+  const updated = await Incident.findOneAndUpdate(
+    { _id: incidentId, ownerId },
+    {
+      $push: {
+        updates: {
+          _id: addedSubdocObjectId,
+          message: payload.message,
+          status: null,
+          createdBy: ownerId,
+          createdAt: now,
+        },
+      },
+    },
+    { new: true, runValidators: true }
+  )
+    .populate('serviceId', 'name environment operationalStatus')
+    .populate('updates.createdBy', 'name email');
+
+  if (!updated) {
     throw new NotFoundError('Incident not found', 'INCIDENT_NOT_FOUND');
   }
 
-  const now = new Date();
-  incident.updates.push({
-    message: payload.message,
-    status: null,
-    createdBy: ownerId,
-    createdAt: now,
-  });
-
-  await incident.save();
-  const addedSubdocId = incident.updates[incident.updates.length - 1]._id.toString();
-
-  await incident.populate([
-    { path: 'serviceId', select: 'name environment operationalStatus' },
-    { path: 'updates.createdBy', select: 'name email' },
-  ]);
-
-  const formatted = formatIncident(incident);
+  const addedSubdocId = addedSubdocObjectId.toString();
+  const formatted = formatIncident(updated);
   const addedUpdate = formatted.updates.find((entry) => entry.id === addedSubdocId);
 
   return {

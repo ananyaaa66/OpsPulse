@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { INCIDENT_SEVERITIES, updateIncidentSchema } from './incidentSchemas';
@@ -11,6 +11,8 @@ import { getErrorMessage } from '../../lib/utils';
 export function EditIncidentModal({ incident, isOpen, onClose, onSuccess }) {
   const updateMutation = useUpdateIncident();
   const [serverError, setServerError] = useState(null);
+  const wasOpenRef = useRef(false);
+  const lastIncidentIdRef = useRef(null);
 
   const {
     register,
@@ -27,13 +29,21 @@ export function EditIncidentModal({ incident, isOpen, onClose, onSuccess }) {
   });
 
   useEffect(() => {
-    if (!isOpen || !incident) return;
-    setServerError(null);
-    reset({
-      title: incident.title || '',
-      description: incident.description || '',
-      severity: incident.severity || 'SEV2',
-    });
+    const currentId = incident?.id || null;
+    if (
+      isOpen &&
+      incident &&
+      (!wasOpenRef.current || lastIncidentIdRef.current !== currentId)
+    ) {
+      setServerError(null);
+      reset({
+        title: incident.title || '',
+        description: incident.description || '',
+        severity: incident.severity || 'SEV2',
+      });
+    }
+    wasOpenRef.current = isOpen;
+    lastIncidentIdRef.current = currentId;
   }, [isOpen, incident, reset]);
 
   async function onSubmit(values) {

@@ -16,15 +16,23 @@ export function CreateDeploymentModal({
   onSuccess,
 }) {
   const createMutation = useCreateDeployment();
-  const { data: servicesData } = useServices({ limit: 50 }, { enabled: isOpen });
+  const {
+    data: servicesData,
+    isLoading: servicesLoading,
+    error: servicesError,
+    refetch: refetchServices,
+  } = useServices({ limit: 50 }, { enabled: isOpen });
   const services = servicesData?.services || [];
   const [serverError, setServerError] = useState(null);
   const wasOpenRef = useRef(false);
+  const userSelectedServiceRef = useRef(false);
+  const userSelectedEnvRef = useRef(false);
 
   const {
     register,
     handleSubmit,
     reset,
+    watch,
     getValues,
     setValue,
     formState: { errors, isSubmitting },
@@ -38,8 +46,12 @@ export function CreateDeploymentModal({
     },
   });
 
+  const selectedServiceId = watch('serviceId');
+
   useEffect(() => {
     if (isOpen && !wasOpenRef.current) {
+      userSelectedServiceRef.current = false;
+      userSelectedEnvRef.current = false;
       const initialService =
         services.find((s) => s.id === defaultServiceId) || services[0] || null;
       setServerError(null);
@@ -54,25 +66,33 @@ export function CreateDeploymentModal({
   }, [isOpen, defaultServiceId, services, reset]);
 
   useEffect(() => {
-    if (!isOpen || services.length === 0) return;
-    if (!getValues('serviceId')) {
-      const fallback =
-        services.find((s) => s.id === defaultServiceId) || services[0];
-      if (fallback) {
-        setValue('serviceId', fallback.id);
-        setValue('environment', fallback.environment || 'production');
+    if (!isOpen || services.length === 0 || userSelectedServiceRef.current) return;
+    const currentId = getValues('serviceId');
+    const preferred =
+      services.find((s) => s.id === (currentId || defaultServiceId)) || services[0];
+    if (preferred) {
+      setValue('serviceId', preferred.id);
+      if (!userSelectedEnvRef.current && preferred.environment) {
+        setValue('environment', preferred.environment);
       }
     }
   }, [isOpen, services, defaultServiceId, getValues, setValue]);
 
   const serviceField = register('serviceId');
+  const environmentField = register('environment');
 
   function handleServiceChange(event) {
+    userSelectedServiceRef.current = true;
     serviceField.onChange(event);
     const matched = services.find((s) => s.id === event.target.value);
     if (matched?.environment) {
       setValue('environment', matched.environment);
     }
+  }
+
+  function handleEnvironmentChange(event) {
+    userSelectedEnvRef.current = true;
+    environmentField.onChange(event);
   }
 
   async function onSubmit(values) {
@@ -105,10 +125,23 @@ export function CreateDeploymentModal({
           </div>
         )}
 
+        {servicesError && (
+          <div
+            role="alert"
+            className="flex items-center justify-between gap-2 rounded-lg border border-rose-500/30 bg-rose-950/30 px-3 py-2 text-xs text-rose-300"
+          >
+            <span>{getErrorMessage(servicesError, 'Failed to load services')}</span>
+            <Button type="button" size="sm" variant="secondary" onClick={() => refetchServices()}>
+              Retry
+            </Button>
+          </div>
+        )}
+
         <FormField
           label="Service"
           htmlFor="deploy-service"
           error={errors.serviceId?.message}
+          hint={servicesLoading ? 'Loading services...' : undefined}
           required
         >
           <Select
@@ -117,8 +150,12 @@ export function CreateDeploymentModal({
             ref={serviceField.ref}
             onBlur={serviceField.onBlur}
             onChange={handleServiceChange}
+            value={selectedServiceId || ''}
+            disabled={servicesLoading}
           >
-            <option value="">Select a service...</option>
+            <option value="">
+              {servicesLoading ? 'Loading services...' : 'Select a service...'}
+            </option>
             {services.map((svc) => (
               <option key={svc.id} value={svc.id}>
                 {svc.name} ({svc.environment})
@@ -148,7 +185,13 @@ export function CreateDeploymentModal({
             error={errors.environment?.message}
             required
           >
-            <Select id="deploy-env" {...register('environment')}>
+            <Select
+              id="deploy-env"
+              name={environmentField.name}
+              ref={environmentField.ref}
+              onBlur={environmentField.onBlur}
+              onChange={handleEnvironmentChange}
+            >
               {DEPLOYMENT_ENVIRONMENTS.map((env) => (
                 <option key={env} value={env}>
                   {env}

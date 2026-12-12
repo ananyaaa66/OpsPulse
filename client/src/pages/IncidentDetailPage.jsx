@@ -133,12 +133,16 @@ export function IncidentDetailPage() {
           </div>
           <div className="flex flex-wrap items-center gap-2 text-sm text-slate-400">
             <span>Service:</span>
-            <Link
-              to={`/services/${incident.serviceId}`}
-              className="font-medium text-indigo-400 hover:text-indigo-300"
-            >
-              {incident.service?.name || incident.serviceId}
-            </Link>
+            {incident.serviceId ? (
+              <Link
+                to={`/services/${incident.serviceId}`}
+                className="font-medium text-indigo-400 hover:text-indigo-300"
+              >
+                {incident.service?.name || incident.serviceId}
+              </Link>
+            ) : (
+              <span className="italic text-slate-400">Deleted service</span>
+            )}
             {incident.service?.environment && (
               <EnvironmentBadge environment={incident.service.environment} />
             )}

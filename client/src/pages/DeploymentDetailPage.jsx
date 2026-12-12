@@ -63,12 +63,16 @@ export function DeploymentDetailPage() {
           </div>
           <p className="text-sm text-slate-400">
             Service:{' '}
-            <Link
-              to={`/services/${deployment.serviceId}`}
-              className="text-indigo-400 hover:text-indigo-300"
-            >
-              {deployment.service?.name || deployment.serviceId}
-            </Link>
+            {deployment.serviceId ? (
+              <Link
+                to={`/services/${deployment.serviceId}`}
+                className="text-indigo-400 hover:text-indigo-300"
+              >
+                {deployment.service?.name || deployment.serviceId}
+              </Link>
+            ) : (
+              <span className="italic text-slate-400">Deleted service</span>
+            )}
           </p>
         </div>
 

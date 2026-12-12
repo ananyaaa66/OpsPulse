@@ -162,27 +162,48 @@ async function transitionDeploymentStatus(ownerId, deploymentId, payload) {
     throw new NotFoundError('Deployment not found', 'DEPLOYMENT_NOT_FOUND');
   }
 
-  assertValidDeploymentTransition(deployment.status, payload.status);
+  const previousStatus = deployment.status;
+  assertValidDeploymentTransition(previousStatus, payload.status);
 
   const now = new Date();
-  deployment.status = payload.status;
+  const updateFields = { status: payload.status };
 
   if (payload.status === 'in_progress') {
-    deployment.startedAt = now;
+    updateFields.startedAt = now;
   } else if (payload.status === 'succeeded') {
-    deployment.completedAt = now;
+    updateFields.completedAt = now;
   } else if (payload.status === 'failed') {
-    deployment.completedAt = now;
-    deployment.failureReason = payload.failureReason;
+    updateFields.completedAt = now;
+    updateFields.failureReason = payload.failureReason;
   } else if (payload.status === 'rolled_back') {
-    deployment.rolledBackAt = now;
-    deployment.rollbackReason = payload.rollbackReason;
+    updateFields.rolledBackAt = now;
+    updateFields.rollbackReason = payload.rollbackReason;
   }
 
-  await deployment.save();
-  await deployment.populate('serviceId', 'name environment operationalStatus');
+  const updated = await Deployment.findOneAndUpdate(
+    { _id: deploymentId, ownerId, status: previousStatus },
+    { $set: updateFields },
+    { new: true, runValidators: true }
+  ).populate('serviceId', 'name environment operationalStatus');
 
-  return formatDeployment(deployment);
+  if (!updated) {
+    const latest = await Deployment.findOne({ _id: deploymentId, ownerId });
+    if (!latest) {
+      throw new NotFoundError('Deployment not found', 'DEPLOYMENT_NOT_FOUND');
+    }
+    assertValidDeploymentTransition(latest.status, payload.status);
+    throw new ConflictError(
+      'Deployment state changed concurrently; please retry',
+      'INVALID_STATE_TRANSITION',
+      {
+        currentStatus: latest.status,
+        targetStatus: payload.status,
+        allowedTransitions: ALLOWED_DEPLOYMENT_TRANSITIONS[latest.status] || [],
+      }
+    );
+  }
+
+  return formatDeployment(updated);
 }
 
 module.exports = {
