@@ -102,9 +102,7 @@ export function ServicesPage() {
         message: `Service "${serviceName}" deleted successfully.`,
       });
     } catch (err) {
-      const message = getErrorMessage(err, 'Unable to delete service');
-      setDeleteError(message);
-      setFeedback({ type: 'error', message });
+      setDeleteError(getErrorMessage(err, 'Unable to delete service'));
     }
   }
 

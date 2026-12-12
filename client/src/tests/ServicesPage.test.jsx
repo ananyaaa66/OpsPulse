@@ -291,7 +291,7 @@ describe('ServicesPage Complete CRUD, Search, Filtering, Pagination & Feedback',
     const alerts = await screen.findAllByText(
       /cannot delete service while related deployments or active incidents exist/i
     );
-    expect(alerts.length).toBeGreaterThanOrEqual(1);
+    expect(alerts).toHaveLength(1);
 
     await user.click(screen.getByRole('button', { name: /cancel/i }));
 

@@ -127,4 +127,60 @@ describe('Authentication, Axios Config & Protected Routes', () => {
       await screen.findByText(/an account with this email already exists/i)
     ).toBeInTheDocument();
   });
+
+  it('clears auth session and redirects to /login on logout even if network call fails', async () => {
+    const user = userEvent.setup();
+    vi.spyOn(apiClient, 'get').mockImplementation((url) => {
+      if (url === '/auth/me') {
+        return Promise.resolve({
+          data: { data: { user: { id: 'u1', name: 'Ananya', email: 'a@opspulse.dev' } } },
+        });
+      }
+      if (url === '/dashboard/summary') {
+        return Promise.resolve({
+          data: {
+            success: true,
+            data: {
+              services: { total: 0, operational: 0, degraded: 0, down: 0, maintenance: 0 },
+              incidents: {
+                total: 0,
+                active: 0,
+                resolved: 0,
+                bySeverity: { SEV1: 0, SEV2: 0, SEV3: 0, SEV4: 0 },
+                activeBySeverity: { SEV1: 0, SEV2: 0, SEV3: 0, SEV4: 0 },
+              },
+              deployments: {
+                total: 0,
+                byStatus: { pending: 0, in_progress: 0, succeeded: 0, failed: 0, rolled_back: 0 },
+                windowDays: 30,
+                completedInWindow: 0,
+                succeededInWindow: 0,
+                successRate: null,
+                dailyTrend: [],
+              },
+              recentDeployments: [],
+              recentIncidentActivity: [],
+            },
+          },
+        });
+      }
+      return Promise.reject(new Error(`Unexpected GET ${url}`));
+    });
+
+    vi.spyOn(apiClient, 'post').mockRejectedValueOnce(
+      new ApiError('Network error', 0, 'NETWORK_ERROR')
+    );
+
+    renderWithProviders(<App />, { initialEntries: ['/'] });
+
+    expect(
+      await screen.findByRole('heading', { name: /operational dashboard/i })
+    ).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /sign out/i }));
+
+    expect(
+      await screen.findByRole('heading', { name: /sign in/i })
+    ).toBeInTheDocument();
+  });
 });

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { DEPLOYMENT_ENVIRONMENTS, createDeploymentSchema } from './deploymentSchemas';
@@ -16,15 +16,16 @@ export function CreateDeploymentModal({
   onSuccess,
 }) {
   const createMutation = useCreateDeployment();
-  const { data: servicesData } = useServices({ limit: 50 });
+  const { data: servicesData } = useServices({ limit: 50 }, { enabled: isOpen });
   const services = servicesData?.services || [];
   const [serverError, setServerError] = useState(null);
+  const wasOpenRef = useRef(false);
 
   const {
     register,
     handleSubmit,
     reset,
-    watch,
+    getValues,
     setValue,
     formState: { errors, isSubmitting },
   } = useForm({
@@ -38,27 +39,41 @@ export function CreateDeploymentModal({
   });
 
   useEffect(() => {
-    if (!isOpen) return;
-    const initialService =
-      services.find((s) => s.id === defaultServiceId) || services[0] || null;
-    setServerError(null);
-    reset({
-      serviceId: initialService?.id || '',
-      version: '',
-      environment: initialService?.environment || 'production',
-      releaseNotes: '',
-    });
+    if (isOpen && !wasOpenRef.current) {
+      const initialService =
+        services.find((s) => s.id === defaultServiceId) || services[0] || null;
+      setServerError(null);
+      reset({
+        serviceId: initialService?.id || defaultServiceId || '',
+        version: '',
+        environment: initialService?.environment || 'production',
+        releaseNotes: '',
+      });
+    }
+    wasOpenRef.current = isOpen;
   }, [isOpen, defaultServiceId, services, reset]);
 
-  const selectedServiceId = watch('serviceId');
-
   useEffect(() => {
-    if (!isOpen || !selectedServiceId) return;
-    const matched = services.find((s) => s.id === selectedServiceId);
+    if (!isOpen || services.length === 0) return;
+    if (!getValues('serviceId')) {
+      const fallback =
+        services.find((s) => s.id === defaultServiceId) || services[0];
+      if (fallback) {
+        setValue('serviceId', fallback.id);
+        setValue('environment', fallback.environment || 'production');
+      }
+    }
+  }, [isOpen, services, defaultServiceId, getValues, setValue]);
+
+  const serviceField = register('serviceId');
+
+  function handleServiceChange(event) {
+    serviceField.onChange(event);
+    const matched = services.find((s) => s.id === event.target.value);
     if (matched?.environment) {
       setValue('environment', matched.environment);
     }
-  }, [isOpen, selectedServiceId, services, setValue]);
+  }
 
   async function onSubmit(values) {
     setServerError(null);
@@ -96,7 +111,13 @@ export function CreateDeploymentModal({
           error={errors.serviceId?.message}
           required
         >
-          <Select id="deploy-service" {...register('serviceId')}>
+          <Select
+            id="deploy-service"
+            name={serviceField.name}
+            ref={serviceField.ref}
+            onBlur={serviceField.onBlur}
+            onChange={handleServiceChange}
+          >
             <option value="">Select a service...</option>
             {services.map((svc) => (
               <option key={svc.id} value={svc.id}>

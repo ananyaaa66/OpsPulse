@@ -8,10 +8,11 @@ import {
   updateService,
 } from './servicesApi';
 
-export function useServices(filters = {}) {
+export function useServices(filters = {}, options = {}) {
   return useQuery({
     queryKey: queryKeys.services.list(filters),
     queryFn: () => fetchServices(filters),
+    ...options,
   });
 }
 

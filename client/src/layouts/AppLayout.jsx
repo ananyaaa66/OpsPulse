@@ -47,8 +47,13 @@ export function AppLayout() {
   const sectionTitle = getCurrentSectionTitle(location.pathname);
 
   async function handleLogout() {
-    await logout();
-    navigate('/login', { replace: true });
+    try {
+      await logout();
+    } catch {
+      // AuthContext clears local session state in onSettled even if request fails
+    } finally {
+      navigate('/login', { replace: true });
+    }
   }
 
   const sidebarContent = (

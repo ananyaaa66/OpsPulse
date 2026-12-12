@@ -29,16 +29,22 @@ export function AuthProvider({ children }) {
 
   useEffect(() => {
     return setUnauthorizedHandler(() => {
-      queryClient.setQueryData(queryKeys.auth.me(), null);
+      queryClient.cancelQueries({
+        predicate: (query) => query.queryKey[0] !== 'auth',
+      });
       queryClient.removeQueries({
         predicate: (query) => query.queryKey[0] !== 'auth',
       });
+      queryClient.setQueryData(queryKeys.auth.me(), null);
     });
   }, [queryClient]);
 
   const loginMutation = useMutation({
     mutationFn: loginUser,
     onSuccess: (authenticatedUser) => {
+      queryClient.removeQueries({
+        predicate: (query) => query.queryKey[0] !== 'auth',
+      });
       queryClient.setQueryData(queryKeys.auth.me(), authenticatedUser);
     },
   });
@@ -46,6 +52,9 @@ export function AuthProvider({ children }) {
   const registerMutation = useMutation({
     mutationFn: registerUser,
     onSuccess: (authenticatedUser) => {
+      queryClient.removeQueries({
+        predicate: (query) => query.queryKey[0] !== 'auth',
+      });
       queryClient.setQueryData(queryKeys.auth.me(), authenticatedUser);
     },
   });
@@ -53,7 +62,10 @@ export function AuthProvider({ children }) {
   const logoutMutation = useMutation({
     mutationFn: logoutUser,
     onSettled: () => {
-      queryClient.clear();
+      queryClient.cancelQueries();
+      queryClient.removeQueries({
+        predicate: (query) => query.queryKey[0] !== 'auth',
+      });
       queryClient.setQueryData(queryKeys.auth.me(), null);
     },
   });

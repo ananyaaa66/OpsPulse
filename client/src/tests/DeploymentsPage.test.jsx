@@ -294,8 +294,8 @@ describe('DeploymentsPage & DeploymentDetailPage Workflows', () => {
     expect(await screen.findByText('v2.4.0')).toBeInTheDocument();
   });
 
-  it('renders DeploymentDetailPage with lifecycle history and service deployment history', async () => {
-    vi.spyOn(apiClient, 'get').mockImplementation((url) => {
+  it('renders DeploymentDetailPage with lifecycle history and service deployment history without redundant unfiltered fetches', async () => {
+    const getSpy = vi.spyOn(apiClient, 'get').mockImplementation((url, config) => {
       if (url === '/auth/me') {
         return Promise.resolve({
           data: { data: { user: { id: 'u1', name: 'Ananya', email: 'a@opspulse.dev' } } },
@@ -307,6 +307,7 @@ describe('DeploymentsPage & DeploymentDetailPage Workflows', () => {
         });
       }
       if (url === '/deployments') {
+        expect(config?.params?.serviceId).toBe('svc-2');
         return Promise.resolve({
           data: {
             data: { deployments: [sampleDeployments[1]] },
@@ -331,5 +332,8 @@ describe('DeploymentsPage & DeploymentDetailPage Workflows', () => {
     expect(screen.getByText('Service Deployment History')).toBeInTheDocument();
     expect(screen.getByText('Deployment Succeeded')).toBeInTheDocument();
     expect(screen.getByText('4m 0s')).toBeInTheDocument();
+    expect(
+      getSpy.mock.calls.filter(([url]) => url === '/deployments')
+    ).toHaveLength(1);
   });
 });

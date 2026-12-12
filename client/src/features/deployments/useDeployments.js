@@ -7,10 +7,11 @@ import {
   transitionDeploymentStatus,
 } from './deploymentsApi';
 
-export function useDeployments(filters = {}) {
+export function useDeployments(filters = {}, options = {}) {
   return useQuery({
     queryKey: queryKeys.deployments.list(filters),
     queryFn: () => fetchDeployments(filters),
+    ...options,
   });
 }
 

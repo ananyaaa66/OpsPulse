@@ -25,8 +25,18 @@ export function ServiceDetailPage() {
   const { id } = useParams();
   const navigate = useNavigate();
   const { data: service, isLoading, error, refetch } = useService(id);
-  const { data: deploymentsData } = useDeployments({ serviceId: id, limit: 5 });
-  const { data: incidentsData } = useIncidents({ serviceId: id, limit: 5 });
+  const {
+    data: deploymentsData,
+    isLoading: deploymentsLoading,
+    error: deploymentsError,
+    refetch: refetchDeployments,
+  } = useDeployments({ serviceId: id, limit: 5 }, { enabled: Boolean(service?.id) });
+  const {
+    data: incidentsData,
+    isLoading: incidentsLoading,
+    error: incidentsError,
+    refetch: refetchIncidents,
+  } = useIncidents({ serviceId: id, limit: 5 }, { enabled: Boolean(service?.id) });
   const deleteMutation = useDeleteService();
 
   const [editOpen, setEditOpen] = useState(false);
@@ -148,7 +158,15 @@ export function ServiceDetailPage() {
 
       <div className="grid gap-6 lg:grid-cols-2">
         <Card title="Recent Deployments">
-          {deployments.length === 0 ? (
+          {deploymentsLoading ? (
+            <LoadingState label="Loading deployments..." />
+          ) : deploymentsError ? (
+            <ErrorState
+              title="Unable to load deployments"
+              message={deploymentsError.message}
+              onRetry={() => refetchDeployments()}
+            />
+          ) : deployments.length === 0 ? (
             <EmptyState
               title="No deployments"
               description="No deployments recorded for this service yet."
@@ -179,7 +197,15 @@ export function ServiceDetailPage() {
         </Card>
 
         <Card title="Recent Incidents">
-          {incidents.length === 0 ? (
+          {incidentsLoading ? (
+            <LoadingState label="Loading incidents..." />
+          ) : incidentsError ? (
+            <ErrorState
+              title="Unable to load incidents"
+              message={incidentsError.message}
+              onRetry={() => refetchIncidents()}
+            />
+          ) : incidents.length === 0 ? (
             <EmptyState
               title="No incidents"
               description="This service has no reported incidents."
@@ -226,11 +252,23 @@ export function ServiceDetailPage() {
         isOpen={deployOpen}
         onClose={() => setDeployOpen(false)}
         defaultServiceId={service.id}
+        onSuccess={(created) =>
+          setFeedback({
+            type: 'success',
+            message: `Deployment ${created.version} planned (${created.status}).`,
+          })
+        }
       />
       <CreateIncidentModal
         isOpen={incidentOpen}
         onClose={() => setIncidentOpen(false)}
         defaultServiceId={service.id}
+        onSuccess={(created) =>
+          setFeedback({
+            type: 'success',
+            message: `Incident "${created.title}" (${created.severity}) opened.`,
+          })
+        }
       />
       <ConfirmDialog
         isOpen={deleteOpen}

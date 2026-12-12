@@ -20,7 +20,9 @@ function formatDeployment(deployment) {
 
   const serviceId = populatedService
     ? populatedService._id.toString()
-    : deployment.serviceId.toString();
+    : deployment.serviceId
+      ? deployment.serviceId.toString()
+      : null;
 
   const formatted = {
     id: deployment._id.toString(),

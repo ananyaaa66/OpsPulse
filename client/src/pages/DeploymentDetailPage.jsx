@@ -17,9 +17,8 @@ export function DeploymentDetailPage() {
   const { id } = useParams();
   const { data: deployment, isLoading, error, refetch } = useDeployment(id);
   const { data: serviceHistoryData } = useDeployments(
-    deployment?.serviceId
-      ? { serviceId: deployment.serviceId, limit: 6 }
-      : { limit: 6 }
+    { serviceId: deployment?.serviceId, limit: 6 },
+    { enabled: Boolean(deployment?.serviceId) }
   );
 
   const [transitionOpen, setTransitionOpen] = useState(false);

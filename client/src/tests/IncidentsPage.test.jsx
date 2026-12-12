@@ -64,7 +64,7 @@ describe('IncidentsPage & IncidentDetailPage Workflows', () => {
   it('validates and creates an incident with service/deployment association and invalidates caches', async () => {
     const user = userEvent.setup();
 
-    vi.spyOn(apiClient, 'get').mockImplementation((url) => {
+    const getSpy = vi.spyOn(apiClient, 'get').mockImplementation((url, config) => {
       if (url === '/auth/me') {
         return Promise.resolve({
           data: { data: { user: { id: 'u1', name: 'Ananya', email: 'a@opspulse.dev' } } },
@@ -79,6 +79,7 @@ describe('IncidentsPage & IncidentDetailPage Workflows', () => {
         });
       }
       if (url === '/deployments') {
+        expect(config?.params?.limit).toBeGreaterThanOrEqual(1);
         return Promise.resolve({
           data: {
             data: { deployments: sampleDeployments },
@@ -119,6 +120,7 @@ describe('IncidentsPage & IncidentDetailPage Workflows', () => {
 
     expect(await screen.findByText('Checkout 502 spike')).toBeInTheDocument();
     expect(within(screen.getByRole('table')).getByText('SEV1')).toBeInTheDocument();
+    expect(getSpy).not.toHaveBeenCalledWith('/deployments', expect.anything());
 
     // Open Create Incident modal
     await user.click(screen.getByRole('button', { name: /report incident/i }));

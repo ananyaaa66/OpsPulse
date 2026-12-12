@@ -9,10 +9,11 @@ import {
   updateIncident,
 } from './incidentsApi';
 
-export function useIncidents(filters = {}) {
+export function useIncidents(filters = {}, options = {}) {
   return useQuery({
     queryKey: queryKeys.incidents.list(filters),
     queryFn: () => fetchIncidents(filters),
+    ...options,
   });
 }
 

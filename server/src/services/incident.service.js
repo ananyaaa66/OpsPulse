@@ -53,7 +53,9 @@ function formatIncident(incident) {
 
   const serviceId = populatedService
     ? populatedService._id.toString()
-    : incident.serviceId.toString();
+    : incident.serviceId
+      ? incident.serviceId.toString()
+      : null;
 
   const sortedUpdates = [...(incident.updates || [])]
     .sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime())

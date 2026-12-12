@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import {
@@ -19,6 +19,8 @@ export function ServiceFormModal({ isOpen, onClose, service = null, onSuccess })
   const createMutation = useCreateService();
   const updateMutation = useUpdateService();
   const [serverError, setServerError] = useState(null);
+  const wasOpenRef = useRef(false);
+  const lastServiceIdRef = useRef(null);
 
   const {
     register,
@@ -38,16 +40,20 @@ export function ServiceFormModal({ isOpen, onClose, service = null, onSuccess })
   });
 
   useEffect(() => {
-    if (!isOpen) return;
-    setServerError(null);
-    reset({
-      name: service?.name || '',
-      description: service?.description || '',
-      environment: service?.environment || 'production',
-      operationalStatus: service?.operationalStatus || 'operational',
-      owner: service?.owner || user?.name || '',
-      repositoryUrl: service?.repositoryUrl || '',
-    });
+    const currentServiceId = service?.id || null;
+    if (isOpen && (!wasOpenRef.current || lastServiceIdRef.current !== currentServiceId)) {
+      setServerError(null);
+      reset({
+        name: service?.name || '',
+        description: service?.description || '',
+        environment: service?.environment || 'production',
+        operationalStatus: service?.operationalStatus || 'operational',
+        owner: service?.owner || user?.name || '',
+        repositoryUrl: service?.repositoryUrl || '',
+      });
+    }
+    wasOpenRef.current = isOpen;
+    lastServiceIdRef.current = currentServiceId;
   }, [isOpen, service, user?.name, reset]);
 
   async function onSubmit(values) {

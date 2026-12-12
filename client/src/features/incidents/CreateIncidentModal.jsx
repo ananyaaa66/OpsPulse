@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { INCIDENT_SEVERITIES, createIncidentSchema } from './incidentSchemas';
@@ -17,14 +17,16 @@ export function CreateIncidentModal({
   onSuccess,
 }) {
   const createMutation = useCreateIncident();
-  const { data: servicesData } = useServices({ limit: 50 });
+  const { data: servicesData } = useServices({ limit: 50 }, { enabled: isOpen });
   const services = servicesData?.services || [];
   const [serverError, setServerError] = useState(null);
+  const wasOpenRef = useRef(false);
 
   const {
     register,
     handleSubmit,
     watch,
+    getValues,
     setValue,
     reset,
     formState: { errors, isSubmitting },
@@ -42,26 +44,42 @@ export function CreateIncidentModal({
   const selectedServiceId = watch('serviceId');
 
   const { data: deploymentsData } = useDeployments(
-    isOpen && selectedServiceId ? { serviceId: selectedServiceId, limit: 20 } : { limit: 0 }
+    { serviceId: selectedServiceId, limit: 20 },
+    { enabled: isOpen && Boolean(selectedServiceId) }
   );
   const serviceDeployments = selectedServiceId ? deploymentsData?.deployments || [] : [];
 
   useEffect(() => {
-    if (!isOpen) return;
-    setServerError(null);
-    reset({
-      serviceId: defaultServiceId || services[0]?.id || '',
-      deploymentId: '',
-      title: '',
-      description: '',
-      severity: 'SEV2',
-    });
+    if (isOpen && !wasOpenRef.current) {
+      setServerError(null);
+      reset({
+        serviceId: defaultServiceId || services[0]?.id || '',
+        deploymentId: '',
+        title: '',
+        description: '',
+        severity: 'SEV2',
+      });
+    }
+    wasOpenRef.current = isOpen;
   }, [isOpen, defaultServiceId, services, reset]);
 
   useEffect(() => {
-    if (!isOpen) return;
+    if (!isOpen || services.length === 0) return;
+    if (!getValues('serviceId')) {
+      const fallback =
+        services.find((s) => s.id === defaultServiceId) || services[0];
+      if (fallback) {
+        setValue('serviceId', fallback.id);
+      }
+    }
+  }, [isOpen, services, defaultServiceId, getValues, setValue]);
+
+  const serviceField = register('serviceId');
+
+  function handleServiceChange(event) {
+    serviceField.onChange(event);
     setValue('deploymentId', '');
-  }, [isOpen, selectedServiceId, setValue]);
+  }
 
   async function onSubmit(values) {
     setServerError(null);
@@ -110,7 +128,13 @@ export function CreateIncidentModal({
             error={errors.serviceId?.message}
             required
           >
-            <Select id="inc-service" {...register('serviceId')}>
+            <Select
+              id="inc-service"
+              name={serviceField.name}
+              ref={serviceField.ref}
+              onBlur={serviceField.onBlur}
+              onChange={handleServiceChange}
+            >
               <option value="">Select a service...</option>
               {services.map((svc) => (
                 <option key={svc.id} value={svc.id}>

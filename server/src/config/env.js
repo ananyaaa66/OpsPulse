@@ -29,7 +29,11 @@ const envSchema = z
       .default(7 * 24 * 60 * 60 * 1000),
     COOKIE_SECURE: booleanFromEnv,
     COOKIE_SAME_SITE: z.enum(['lax', 'strict', 'none']).optional(),
-    CLIENT_ORIGIN: z.string().trim().min(1).default('http://localhost:5173'),
+    CLIENT_ORIGIN: z
+      .string()
+      .trim()
+      .min(1)
+      .default('http://localhost:5173,http://127.0.0.1:5173'),
     BCRYPT_SALT_ROUNDS: z.coerce.number().int().min(4).max(15).default(12),
     RATE_LIMIT_WINDOW_MS: z.coerce.number().int().positive().default(15 * 60 * 1000),
     RATE_LIMIT_MAX_AUTH: z.coerce.number().int().positive().default(20),
