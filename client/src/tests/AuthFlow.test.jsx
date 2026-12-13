@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { apiClient, ApiError } from '../lib/apiClient';
+import { apiClient, ApiError, resolveApiBaseUrl } from '../lib/apiClient';
 import App from '../App';
 import { renderWithProviders } from './testUtils';
 
@@ -14,9 +14,19 @@ describe('Authentication, Axios Config & Protected Routes', () => {
     vi.restoreAllMocks();
   });
 
-  it('configures Axios with withCredentials: true and /api default baseURL', () => {
+  it('configures Axios with withCredentials: true and /api default baseURL, normalizing /api suffix', () => {
     expect(apiClient.defaults.withCredentials).toBe(true);
     expect(apiClient.defaults.baseURL).toBe('/api');
+    expect(resolveApiBaseUrl('')).toBe('/api');
+    expect(resolveApiBaseUrl('https://opspulse-zvte.onrender.com')).toBe(
+      'https://opspulse-zvte.onrender.com/api'
+    );
+    expect(resolveApiBaseUrl('https://opspulse-zvte.onrender.com/')).toBe(
+      'https://opspulse-zvte.onrender.com/api'
+    );
+    expect(resolveApiBaseUrl('https://opspulse-zvte.onrender.com/api/')).toBe(
+      'https://opspulse-zvte.onrender.com/api'
+    );
   });
 
   it('redirects unauthenticated users from protected dashboard to /login', async () => {

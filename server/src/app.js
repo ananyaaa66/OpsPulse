@@ -12,6 +12,18 @@ const { errorMiddleware } = require('./middleware/error.middleware');
 
 const DEFAULT_CLIENT_DIST_PATH = path.resolve(__dirname, '../../client/dist');
 
+function compileOriginMatcher(pattern) {
+  const normalized = pattern.trim().replace(/\/+$/, '');
+  if (!normalized.includes('*')) {
+    return (origin) => origin === normalized;
+  }
+  const escaped = normalized
+    .replace(/[.+?^${}()|[\]\\]/g, '\\$&')
+    .replace(/\*/g, '[a-zA-Z0-9-]+');
+  const regex = new RegExp(`^${escaped}$`);
+  return (origin) => regex.test(origin);
+}
+
 /**
  * Builds and configures the Express application without binding a port.
  */
@@ -36,18 +48,23 @@ function createApp(options = {}) {
     })
   );
 
-  const allowedOrigins = new Set(runtimeEnv.CLIENT_ORIGINS || []);
+  const allowedOriginPatterns = new Set(runtimeEnv.CLIENT_ORIGINS || []);
   if (runtimeEnv.RENDER_EXTERNAL_URL) {
-    allowedOrigins.add(runtimeEnv.RENDER_EXTERNAL_URL.replace(/\/+$/, ''));
+    allowedOriginPatterns.add(runtimeEnv.RENDER_EXTERNAL_URL.replace(/\/+$/, ''));
   }
+  const originMatchers = Array.from(allowedOriginPatterns, compileOriginMatcher);
 
   app.use(
     cors((req, callback) => {
       const origin = req.headers.origin;
       const host = req.get('host');
       const requestOrigin = host ? `${req.protocol}://${host}` : null;
+      const isAllowed =
+        !origin ||
+        (requestOrigin && origin === requestOrigin) ||
+        originMatchers.some((matches) => matches(origin));
 
-      if (!origin || allowedOrigins.has(origin) || (requestOrigin && origin === requestOrigin)) {
+      if (isAllowed) {
         return callback(null, {
           origin: true,
           credentials: true,

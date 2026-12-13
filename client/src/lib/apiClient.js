@@ -23,10 +23,18 @@ export function setUnauthorizedHandler(handler) {
 
 const AUTH_EXEMPT_PATHS = ['/auth/me', '/auth/login', '/auth/register', '/auth/logout'];
 
+export function resolveApiBaseUrl(rawValue = import.meta.env.VITE_API_BASE_URL) {
+  const trimmed =
+    typeof rawValue === 'string' ? rawValue.trim().replace(/\/+$/, '') : '';
+  if (!trimmed) return '/api';
+  if (trimmed === '/api' || trimmed.endsWith('/api')) return trimmed;
+  return `${trimmed}/api`;
+}
+
 export const apiClient = axios.create({
-  baseURL: import.meta.env.VITE_API_BASE_URL || '/api',
+  baseURL: resolveApiBaseUrl(),
   withCredentials: true,
-  timeout: 15000,
+  timeout: 45000,
   headers: {
     'Content-Type': 'application/json',
   },

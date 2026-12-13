@@ -83,7 +83,7 @@ function loadEnv(sourceEnv = process.env) {
   const cookieSecure = data.COOKIE_SECURE ?? isProduction;
 
   const clientOrigins = data.CLIENT_ORIGIN.split(',')
-    .map((origin) => origin.trim())
+    .map((origin) => origin.trim().replace(/\/+$/, ''))
     .filter(Boolean);
 
   const renderExternalOrigin = data.RENDER_EXTERNAL_URL

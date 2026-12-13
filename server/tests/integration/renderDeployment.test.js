@@ -139,4 +139,48 @@ describe('Single-Service Render Deployment Configuration', () => {
     expect(blockedCrossOrigin.status).toBe(403);
     expect(blockedCrossOrigin.body.error.code).toBe('CORS_FORBIDDEN');
   });
+
+  it('normalizes trailing slashes and supports scoped wildcard origins in CLIENT_ORIGIN', async () => {
+    const wildcardEnv = loadEnv({
+      NODE_ENV: 'production',
+      MONGODB_URI: 'mongodb+srv://cluster.example.net/opspulse',
+      JWT_SECRET: 'render_deployment_test_secret_minimum_32_characters',
+      CLIENT_ORIGIN:
+        'https://ops-pulse.vercel.app/, https://ops-pulse-*-ananya-singhs-projects-664104c4.vercel.app/',
+      COOKIE_SECURE: 'true',
+      COOKIE_SAME_SITE: 'none',
+    });
+
+    expect(wildcardEnv.CLIENT_ORIGINS).toEqual([
+      'https://ops-pulse.vercel.app',
+      'https://ops-pulse-*-ananya-singhs-projects-664104c4.vercel.app',
+    ]);
+
+    const wildcardApp = createApp({ env: wildcardEnv, serveClient: false });
+
+    const exactRes = await request(wildcardApp)
+      .get('/api/health')
+      .set('Origin', 'https://ops-pulse.vercel.app');
+    expect(exactRes.status).toBe(200);
+    expect(exactRes.headers['access-control-allow-origin']).toBe(
+      'https://ops-pulse.vercel.app'
+    );
+
+    const previewRes = await request(wildcardApp)
+      .get('/api/health')
+      .set(
+        'Origin',
+        'https://ops-pulse-os2wos54w-ananya-singhs-projects-664104c4.vercel.app'
+      );
+    expect(previewRes.status).toBe(200);
+    expect(previewRes.headers['access-control-allow-origin']).toBe(
+      'https://ops-pulse-os2wos54w-ananya-singhs-projects-664104c4.vercel.app'
+    );
+
+    const unrelatedVercel = await request(wildcardApp)
+      .get('/api/health')
+      .set('Origin', 'https://evil-attacker.vercel.app');
+    expect(unrelatedVercel.status).toBe(403);
+    expect(unrelatedVercel.body.error.code).toBe('CORS_FORBIDDEN');
+  });
 });
