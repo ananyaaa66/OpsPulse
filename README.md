@@ -6,6 +6,22 @@
 
 ---
 
+## Live Demo & Recruiter Access
+
+Explore the live deployed application directly using the pre-populated demo workspace below, or register your own isolated account (`ownerId`-scoped):
+
+| Resource | Details |
+| --- | --- |
+| **Live App (Vercel)** | [https://ops-pulse-bison.vercel.app](https://ops-pulse-bison.vercel.app) |
+| **Backend API Health (Render)** | [https://opspulse-zvte.onrender.com/api/health](https://opspulse-zvte.onrender.com/api/health) |
+| **Demo Name** | `Demo` |
+| **Demo Email** | `demoaccount@gmail.com` |
+| **Demo Password** | `demo123!` |
+
+> **Note:** The backend runs on Render's free tier, so the first request after a period of inactivity may take ~30–60 seconds while the server wakes up. The demo workspace comes pre-populated with **5 services**, **5 deployments**, and **3 active incidents** across `production` and `staging`.
+
+---
+
 ## Table of Contents
 
 1. [Project Overview](#1-project-overview)
@@ -24,7 +40,7 @@
 14. [Screenshots and Demonstration Links](#14-screenshots-and-demonstration-links)
 15. [Known Limitations](#15-known-limitations)
 16. [Future Improvements](#16-future-improvements)
-17. [AI-Assisted Development Documentation](#17-ai-assisted-development-documentation)
+17. [AI-Assisted Development Experience – Code0](#17-ai-assisted-development-experience--code0)
 
 ---
 
@@ -459,13 +475,14 @@ npm test
 npm run build
 ```
 
-### Actual Observed Results (Commit `b58643e`)
+### Actual Observed Results (Commit `89d458c`)
 
-All suites below were executed after all QA bug fixes and verified with zero skipped or removed tests:
+All suites below were executed after deployment hardening and QA fixes with zero skipped or removed tests:
 
 - **Backend Jest + Supertest (`server/`, `jest --runInBand`, backed by `mongodb-memory-server`):**
-  - **Result:** **10 test suites passed, 10 total | 105 tests passed, 105 total** in `11.61 s`
+  - **Result:** **11 test suites passed, 11 total | 111 tests passed, 111 total** in `13.292 s`
   - **Suites verified:**
+    - `tests/integration/renderDeployment.test.js` (deployment build serving, SPA fallback, `/api` unknown-route JSON `404`, reverse-proxy HTTPS cookie flags)
     - `tests/integration/qaEdgeCases.test.js` (`10` tests — concurrent transitions, concurrent incident updates, `413 PAYLOAD_TOO_LARGE`, CORS `403`, cross-user `deploymentId` IDOR check, `pending -> failed -> rolled_back`, deleted-service resolved incident serialization, query escaping/bounds)
     - `tests/integration/dashboard.test.js` (`6` tests — 401 guard, query validation, empty DB, window denominator exclusions, owner-scoped aggregations, 30d/7d date boundary math)
     - `tests/integration/incident.test.js` (`7` tests — auth enforcement, SEV1–SEV4 creation, active dependency delete guard, full 7/8-step timeline retention across reopen, filters/pagination, invalid updates, IDOR isolation)
@@ -477,39 +494,90 @@ All suites below were executed after all QA bug fixes and verified with zero ski
     - `tests/unit/deploymentLifecycle.test.js` (`17` tests)
     - `tests/unit/envCookies.test.js` (`4` tests)
 
-- **Frontend Vitest + React Testing Library (`client/`, `vitest run` in `jsdom` with mocked `apiClient`):**
-  - **Result:** **7 test files passed (7) | 30 tests passed (30)** in `5.99 s`
+- **Frontend Vitest + React Testing Library (`client/`, `npx vitest run --no-file-parallelism` in `jsdom` with mocked `apiClient`):**
+  - **Result:** **7 test files passed (7) | 30 tests passed (30)** in `23.39 s`
   - **Files verified:**
     - `src/tests/DashboardAndUi.test.jsx` (`4` tests — `ErrorBoundary`, `DataTable` loading/error/empty states, `AppLayout` sidebar/logout, dashboard retry & Recharts widgets)
     - `src/tests/Workflows.test.jsx` (`3` tests — service creation, failure-reason validation on deployment transition, chronological timeline update submission)
-    - `src/tests/AuthFlow.test.jsx` (`5` tests — Axios `withCredentials` & `/api` baseURL, unauthenticated redirect, login Zod + redirect, register `409` conflict, failed-logout resilience redirect)
+    - `src/tests/AuthFlow.test.jsx` (`5` tests — Axios `withCredentials`, baseURL resolution, unauthenticated redirect, login Zod + redirect, register `409` conflict, failed-logout resilience redirect)
     - `src/tests/DeploymentsPage.test.jsx` (`4` tests — ledger disclaimer, deployment planning & cache invalidation, details modal & transition, filters/pagination, detail view without duplicate fetches)
     - `src/tests/ServicesPage.test.jsx` (`4` tests — service create Zod/feedback, view-to-edit flow, filters/pagination, `409` single-alert delete error vs clean delete)
     - `src/tests/QaWorkflowEdgeCases.test.jsx` (`7` tests — cold-cache `ServiceDetailPage` preselection in deployment & incident modals, open modal edit preservation across refetches, `/services/null` orphan safety, `/services` error visibility on Deployments/Incidents pages, cross-user query cache purge on login, `ProtectedRoute` retry & `404 NotFoundPage`)
     - `src/tests/IncidentsPage.test.jsx` (`3` tests — incident creation/deployment association without closed-modal fetches, filters/pagination, detail resolution timeline & error retry)
 
 - **Frontend Production Build (`client/`, `npm run build` / `vite build`):**
-  - **Result:** Built cleanly in `3.68 s` (`2178` modules transformed; emitted `dist/index.html` `0.51 kB`, `dist/assets/index-DipCrwHF.css` `28.47 kB`, `dist/assets/index-DyiOP51U.js` `917.06 kB`).
+  - **Result:** Built cleanly in `3.90 s` (`2178` modules transformed; emitted `dist/index.html` `0.51 kB`, `dist/assets/index-DipCrwHF.css` `28.47 kB`, `dist/assets/index-Bv-xwa7u.js` `917.21 kB`).
 
-- **Local Express + Vite Proxy E2E Verification (`e2e-probe.js` against `mongodb-memory-server`):**
-  - **Result:** Exited `0` (`LIVE_E2E_PROXY_PROBE_PASSED`), exercising HTTP requests through `http://localhost:5173/api` -> Express `:5000` for health, registration/cookies, service CRUD & filtering, deployment transitions & `409` guards, incident updates & resolution, dashboard summary, Bob/Alice `404` IDOR isolation, and logout invalidation.
-  - **Testing Boundaries:** Live MongoDB Atlas connectivity (no local `server/.env` exists) and automated Playwright/Cypress browser UI clicks were not part of this test run.
+- **Live Deployment Verification:**
+  - **Render Health Probe (`https://opspulse-zvte.onrender.com/api/health`):** Returned `200 OK` (`database: "connected"`).
+  - **Local Express + Vite Proxy E2E Probe (`e2e-probe.js` at commit `b58643e` against `mongodb-memory-server`):** Exited `0` (`LIVE_E2E_PROXY_PROBE_PASSED`), exercising HTTP requests through `http://localhost:5173/api` -> Express `:5000` for health, registration/cookies, service CRUD & filtering, deployment transitions & `409` guards, incident updates & resolution, dashboard summary, cross-user `404` IDOR isolation, and logout invalidation.
+  - **Testing Boundaries:** Local test suites run against `mongodb-memory-server` when `server/.env` is absent, and automated Playwright/Cypress headless E2E UI specs were not part of the automated suite.
 
 ---
 
 ## 14. Screenshots and Demonstration Links
 
-Replace the placeholders below with actual media links before submitting or sharing externally:
+### Live Links & Demo Account
 
-| Artifact / View | Link / Preview Placeholder |
+| Artifact / Resource | Details |
 | --- | --- |
-| **Live Deployed App** | `_[Add deployed frontend URL here]_` |
-| **Backend Health / API Base URL** | `_[Add deployed /api/health URL here]_` |
+| **Live Frontend (Vercel)** | [https://ops-pulse-bison.vercel.app](https://ops-pulse-bison.vercel.app) |
+| **Backend Health Endpoint (Render)** | [https://opspulse-zvte.onrender.com/api/health](https://opspulse-zvte.onrender.com/api/health) |
+| **Demo Login Credentials** | Email: `demoaccount@gmail.com` \| Password: `demo123!` |
 | **Walkthrough Video (Loom / MP4)** | `_[Add 2–5 min walkthrough video URL here]_` |
-| **Dashboard Overview** | `![Operational Dashboard](docs/screenshots/dashboard.png)` *(placeholder)* |
-| **Services Catalog & Modals** | `![Services Page](docs/screenshots/services.png)` *(placeholder)* |
-| **Deployment Lifecycle Detail** | `![Deployment Detail](docs/screenshots/deployment-detail.png)` *(placeholder)* |
-| **Incident Chronological Timeline** | `![Incident Timeline](docs/screenshots/incident-timeline.png)` *(placeholder)* |
+
+---
+
+### Operational Dashboard Walkthrough
+
+#### 1. KPI Summary Cards (`Last 7 / 30 / 90 days` Selector)
+Displays real-time owner-scoped MongoDB aggregations for registered services (`operational`, `degraded`, `down`), active incidents (`SEV1`/`SEV2`), active vs. total deployments, and deployment success rate (`succeeded / completed`, counting both `failed` and `rolled_back` runs as unsuccessful).
+
+![Operational Dashboard KPI Cards](docs/screenshots/dashboard-metrics.png)
+
+#### 2. Service Status Breakdown & Deployment Success Chart (`Recharts`)
+Visualizes workspace posture with a service status donut breakdown (`Operational`, `Degraded`, `Down`, `Maintenance`) alongside a stacked outcome chart tracking `Succeeded`, `Failed`, and `Rolled Back` deployment attempts over time.
+
+![Service Status Breakdown and Deployment Success Chart](docs/screenshots/dashboard-charts.png)
+
+#### 3. Recent Deployments Overview
+Surfaces the latest releases across environments (`staging`, `production`) with version tags, release states (`Pending`, `In Progress`, `Failed`, `Rolled Back`), and relative timestamps.
+
+![Dashboard Recent Deployments Table](docs/screenshots/dashboard-recent-deployments.png)
+
+#### 4. Recent Incident Activity & Severity Distribution
+Pairs the latest chronological incident activity feed with the `SEV1–SEV4` breakdown comparing active incidents against historical totals.
+
+![Recent Incident Activity and Incidents by Severity Chart](docs/screenshots/dashboard-incidents-severity.png)
+
+---
+
+### Core Product Modules
+
+#### 5. Services Catalog (`/services`)
+Manage registered services with debounced search, environment/status filtering, sorting, team ownership metadata, repository links, and dependency-safe create/view/edit/delete workflows.
+
+![Services Catalog Page](docs/screenshots/services.png)
+
+#### 6. Deployment Lifecycle Ledger (`/deployments`)
+Plan releases and enforce valid lifecycle transitions (`Pending -> In Progress -> Succeeded | Failed -> Rolled Back`) with full timestamp history (`Planned`, `Started`, `Completed`, `Rolled back`) and recorded failure/rollback reasons.
+
+![Deployments Lifecycle Ledger](docs/screenshots/deployments.png)
+
+#### 7. Incidents Workspace (`/incidents`)
+Track incidents by severity (`SEV1–SEV4`), service/environment, and workflow status (`Open`, `Investigating`, `Mitigated`, `Resolved`) with timeline entry counters and quick status transitions.
+
+![Incidents Workspace Page](docs/screenshots/incidents.png)
+
+#### 8. Incident Detail & Resolution Tracking (`/incidents/:id`)
+Displays full incident metadata, linked service/deployment context, inline severity updates, status transition controls, and automatic time-to-resolution tracking (`Started At`, `Resolved At`, `Time to Resolution`).
+
+![Incident Detail and Resolution Overview](docs/screenshots/incident-detail-overview.png)
+
+#### 9. Preserved Chronological Incident Timeline (`/incidents/:id`)
+Maintains an append-only audit log of status changes, opening events, and responder notes alongside the timeline update composer so historical context is never overwritten.
+
+![Chronological Incident Timeline and Update Composer](docs/screenshots/incident-detail-timeline.png)
 
 ---
 
@@ -521,7 +589,7 @@ Replace the placeholders below with actual media links before submitting or shar
 4. **Process-local rate limiting:** `express-rate-limit` uses the default in-memory store on `/api/auth/register` and `/api/auth/login`, so limits are per-process rather than shared across multi-instance deployments, and non-auth routes have no dedicated rate limiter.
 5. **Case-sensitive service names & immutable ledger records:** `Service` uses a case-sensitive `(ownerId, name)` unique index (so `Payments-API` and `payments-api` are treated as distinct names). Deployments and incidents intentionally omit `DELETE` routes to preserve operational history, meaning services with deployments cannot be deleted and resolved incidents retain `serviceId: null` (`Deleted service`) if their parent service is deleted.
 6. **No live CI/CD execution or external telemetry:** Deployment transitions and incident states are operator-recorded workflow actions rather than live cloud/Kubernetes hooks.
-7. **Bundle chunk size & test scope:** `vite build` outputs a single `917.06 kB` (`258.58 kB` gzip) client JS chunk without route-level `React.lazy` splitting; client tests run in `jsdom` against mocked `apiClient` rather than a full browser E2E runner, and tests run against `mongodb-memory-server` rather than a live Atlas cluster when `server/.env` is absent.
+7. **Bundle chunk size & test scope:** `vite build` outputs a single `917.21 kB` client JS chunk (`dist/assets/index-Bv-xwa7u.js`) without route-level `React.lazy` splitting; client tests run in `jsdom` against mocked `apiClient` rather than a full browser E2E runner, and tests run against `mongodb-memory-server` rather than a live Atlas cluster when `server/.env` is absent.
 
 ---
 
@@ -535,41 +603,88 @@ Replace the placeholders below with actual media links before submitting or shar
 
 ---
 
-## 17. AI-Assisted Development Documentation
+## 17. AI-Assisted Development Experience – Code0
 
-This section documents how **CodeZero** activities fit into the engineering workflow for OpsPulse. Only the relevant repository files and verified test metrics are pre-filled below; actual session observations and outcomes are left as placeholders to be filled directly from your **CodeZero** records.
+During the development of OpsPulse, I used **Code0 (Frigga's VS Code extension)** as an engineering assistant to understand the existing codebase, plan improvements, review database architecture, identify potential issues, and prepare the application for deployment.
 
-### 1. Repository Understanding
+I used Code0 to support engineering decisions rather than blindly accepting generated code. I reviewed its findings against the existing implementation and focused on maintainability, data integrity, security, and deployment readiness.
 
-- **Activity Focus:** Inspect repository structure, CommonJS Express modules, Mongoose schemas, React Vite setup, and environment conventions before implementing changes.
-- **Relevant Repo Files:** [server/src/app.js](server/src/app.js), [client/vite.config.js](client/vite.config.js), [server/.env.example](server/.env.example).
-- **Actual Observations & Outcomes:**
-  - *_[Add your actual CodeZero observations and outcomes here]_*
+### 1. Repository Exploration and Architecture Mapping
 
-### 2. Implementation Planning
+**Objective:** Understand the existing application architecture and the communication between the React frontend, Express backend, and MongoDB database.
 
-- **Activity Focus:** Sequence the system into reviewable phases (backend foundation, auth, services, deployments, incidents, dashboard aggregation, frontend architecture, UI modules, integration review, and QA).
-- **Relevant Repo Directories:** `server/src/validators/`, `server/src/controllers/`, `server/src/services/`, `client/src/features/`.
-- **Actual Observations & Outcomes:**
-  - *_[Add your actual CodeZero observations and outcomes here]_*
+**How Code0 helped:**
+- Explored the frontend and backend directory structures.
+- Identified application entry points, dependencies, routes, controllers, services, and database models.
+- Mapped the service creation workflow from the React form through Axios, Express middleware, controllers, and Mongoose.
+- Explained how authentication, React Query, and API communication work together.
 
-### 3. Database Review
+**Independent verification:** I cross-checked the architecture against the actual application files, including `client/src/App.jsx`, `client/src/lib/apiClient.js`, `server/src/server.js`, `server/src/app.js`, and the backend route and service modules.
 
-- **Activity Focus:** Review Mongoose schemas, compound indexes, `ownerId` tenant scoping, aggregation pipelines, lifecycle transition graphs, and deletion dependency constraints.
-- **Relevant Repo Files:** [User.js](server/src/models/User.js), [Service.js](server/src/models/Service.js), [Deployment.js](server/src/models/Deployment.js), [Incident.js](server/src/models/Incident.js), [dashboard.service.js](server/src/services/dashboard.service.js).
-- **Actual Observations & Outcomes:**
-  - *_[Add your actual CodeZero observations and outcomes here]_*
+**Outcome:** Established a clear understanding of the full-stack architecture and identified the existing reusable components and coding conventions before making further changes.
 
-### 4. Debugging
+### 2. Service Management Analysis and Implementation Planning
 
-- **Activity Focus:** Reproduce, trace root causes, and fix integration, concurrency, error-mapping, modal state, and routing defects across frontend and backend layers.
-- **Relevant Repo Commits / Files:** Commits `88fb3e7` and `b58643e` in [deployment.service.js](server/src/services/deployment.service.js), [incident.service.js](server/src/services/incident.service.js), [error.middleware.js](server/src/middleware/error.middleware.js), [CreateDeploymentModal.jsx](client/src/features/deployments/CreateDeploymentModal.jsx), [CreateIncidentModal.jsx](client/src/features/incidents/CreateIncidentModal.jsx), [DeploymentsPage.jsx](client/src/pages/DeploymentsPage.jsx), and [IncidentsPage.jsx](client/src/pages/IncidentsPage.jsx).
-- **Actual Observations & Outcomes:**
-  - *_[Add your actual CodeZero observations and outcomes here]_*
+**Objective:** Evaluate the existing Service Management module and identify improvements without duplicating working functionality.
 
-### 5. Testing / Code Review
+**How Code0 helped:**
+- Analyzed existing service CRUD operations.
+- Identified authentication middleware, Zod validation, owner-scoped database queries, and existing frontend components.
+- Examined service deletion and its relationship with deployments and incidents.
+- Identified a potential concurrency issue between service deletion and the creation of deployments or incidents.
+- Prepared a focused improvement plan involving MongoDB transactions and reference integrity.
 
-- **Activity Focus:** Audit validation parity, IDOR isolation, error/loading/empty UI states, and execute backend Jest + Supertest and frontend Vitest + RTL test suites.
-- **Relevant Repo Suites & Recorded Baseline Results:** [qaEdgeCases.test.js](server/tests/integration/qaEdgeCases.test.js) (`105/105` Jest tests passing across `10` suites) and [QaWorkflowEdgeCases.test.jsx](client/src/tests/QaWorkflowEdgeCases.test.jsx) (`30/30` Vitest tests passing across `7` files; `vite build` completed in `3.68 s`).
-- **Actual Observations & Outcomes:**
-  - *_[Add your actual CodeZero observations and outcomes here]_*
+**Independent verification:** I reviewed the existing service, deployment, and incident workflows and checked how `ownerId` and `serviceId` are used in the database operations.
+
+**Outcome:** Confirmed that the basic Service Management functionality already existed and avoided unnecessary redevelopment. Identified a specific database integrity improvement for further implementation.
+
+### 3. MongoDB Architecture and Security Review
+
+**Objective:** Evaluate database relationships, resource ownership, validation, and potential cross-user data access issues.
+
+**How Code0 helped:**
+- Reviewed the relationships between User, Service, Deployment, and Incident collections.
+- Examined ownership checks and database query patterns.
+- Reviewed existing indexes and validation.
+- Identified a historical-reference integrity issue involving resolved incidents.
+- Identified a possible race condition between dependency checks and service deletion.
+- Suggested additional safeguards for populated references and database queries.
+
+**Independent verification:** I cross-checked the relevant Mongoose models, service-layer database operations, and owner-scoped queries, including the service deletion and deployment/incident creation workflows.
+
+**Outcome:** The review identified database integrity and concurrency improvements while finding no confirmed cross-user access path through the normal API workflows.
+
+### 4. Code Review and Quality Improvement
+
+**Objective:** Review the frontend and backend for maintainability, correctness, security, and potential scalability issues.
+
+**How Code0 helped:**
+- Used its review workflow to examine frontend and backend implementation.
+- Identified an incident timeline that could grow without a defined limit and eventually encounter MongoDB document-size constraints.
+- Identified a potential issue in create modals where service selection could become incorrect when the requested service was outside the first 50 results.
+- Highlighted additional integrity and security-hardening considerations.
+
+**Independent verification:** I reviewed the affected incident update handling and service-selection logic to assess the findings and determine the required regression tests.
+
+**Outcome:** Produced a prioritized list of code-quality improvements and identified areas requiring further testing and refinement.
+
+### 5. Production Deployment Readiness Review
+
+**Objective:** Prepare OpsPulse for deployment as a single full-stack application on Render.
+
+**How Code0 helped:**
+- Inspected frontend and backend package scripts.
+- Reviewed MongoDB and authentication environment variables.
+- Checked the existing Axios API configuration.
+- Identified that Express did not yet serve the production React build.
+- Identified the need for React Router fallback handling and explicit production host binding.
+- Reviewed production cookie configuration and CORS requirements.
+- Prepared an implementation plan for a single Render Web Service.
+
+**Independent verification:** I checked the backend server entry point, Express configuration, frontend API client, environment configuration, and existing build scripts.
+
+**Outcome:** Produced a deployment-readiness plan covering React static-file serving, API route preservation, production configuration, environment variables, and regression testing.
+
+### Key Takeaway
+
+Code0 helped me understand an existing full-stack codebase, identify engineering risks, and plan focused improvements. I combined these insights with manual code inspection and independent validation rather than treating AI-generated recommendations as automatically correct.
