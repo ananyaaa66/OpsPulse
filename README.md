@@ -348,9 +348,9 @@ Defined and validated at startup in [env.js](server/src/config/env.js) from [ser
 | `MONGODB_URI` | Yes (non-test) | — | MongoDB Atlas or local MongoDB connection URI |
 | `MONGODB_URI_TEST` | No | — | Optional test DB URI; omits to use `mongodb-memory-server` |
 | `JWT_SECRET` | **Yes** | — | Signing secret, minimum **32 characters** |
-| `JWT_EXPIRES_IN` | No | `7d` | JWT expiration duration passed to `jsonwebtoken` |
+| `JWT_EXPIRES_IN` | No | `30d` | JWT expiration duration passed to `jsonwebtoken` |
 | `COOKIE_NAME` | No | `opspulse_token` | HTTP-only auth cookie name |
-| `COOKIE_MAX_AGE_MS` | No | `604800000` | Cookie max-age in ms (7 days) |
+| `COOKIE_MAX_AGE_MS` | No | `2592000000` | Cookie max-age in ms (30 days) |
 | `COOKIE_SECURE` | No | `false` (dev) / `true` (prod) | `'true'` or `'false'`; must be `'true'` if `COOKIE_SAME_SITE=none` |
 | `COOKIE_SAME_SITE` | No | `lax` (dev) / `none` (prod) | Set to `lax` with `COOKIE_SECURE=true` for single-service Render HTTPS |
 | `CLIENT_ORIGIN` | No | `http://localhost:5173,http://127.0.0.1:5173` | Comma-separated allowed cross-origins with credentials (same-origin requests and `RENDER_EXTERNAL_URL` are allowed automatically) |

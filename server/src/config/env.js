@@ -22,13 +22,13 @@ const envSchema = z
     JWT_SECRET: z
       .string()
       .min(32, 'JWT_SECRET must be at least 32 characters long'),
-    JWT_EXPIRES_IN: z.string().trim().min(1).default('7d'),
+    JWT_EXPIRES_IN: z.string().trim().min(1).default('30d'),
     COOKIE_NAME: z.string().trim().min(1).default('opspulse_token'),
     COOKIE_MAX_AGE_MS: z.coerce
       .number()
       .int()
       .positive()
-      .default(7 * 24 * 60 * 60 * 1000),
+      .default(30 * 24 * 60 * 60 * 1000),
     COOKIE_SECURE: booleanFromEnv,
     COOKIE_SAME_SITE: z.enum(['lax', 'strict', 'none']).optional(),
     CLIENT_ORIGIN: z

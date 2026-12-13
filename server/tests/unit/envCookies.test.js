@@ -45,4 +45,15 @@ describe('Environment & Auth Cookie Configuration', () => {
     expect(opts.path).toBe('/');
     expect(typeof opts.maxAge).toBe('number');
   });
+
+  it('defaults JWT_EXPIRES_IN to 30d and COOKIE_MAX_AGE_MS to 30 days', () => {
+    const defaultEnv = loadEnv({
+      NODE_ENV: 'production',
+      MONGODB_URI: 'mongodb+srv://cluster.mongodb.net/opspulse',
+      JWT_SECRET: validJwt,
+    });
+
+    expect(defaultEnv.JWT_EXPIRES_IN).toBe('30d');
+    expect(defaultEnv.COOKIE_MAX_AGE_MS).toBe(30 * 24 * 60 * 60 * 1000);
+  });
 });
