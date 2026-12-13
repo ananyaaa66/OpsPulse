@@ -12,7 +12,7 @@ Explore the live deployed application directly using the pre-populated demo work
 
 | Resource | Details |
 | --- | --- |
-| **Live App (Vercel)** | [https://ops-pulse-bison.vercel.app](https://ops-pulse-bison.vercel.app) |
+| **Live App (Vercel)** | [https://ops-pulse-bice.vercel.app](https://ops-pulse-bice.vercel.app) |
 | **Backend API Health (Render)** | [https://opspulse-zvte.onrender.com/api/health](https://opspulse-zvte.onrender.com/api/health) |
 | **Demo Name** | `Demo` |
 | **Demo Email** | `demoaccount@gmail.com` |
@@ -521,7 +521,7 @@ All suites below were executed after deployment hardening and QA fixes with zero
 
 | Artifact / Resource | Details |
 | --- | --- |
-| **Live Frontend (Vercel)** | [https://ops-pulse-bison.vercel.app](https://ops-pulse-bison.vercel.app) |
+| **Live Frontend (Vercel)** | [https://ops-pulse-bice.vercel.app](https://ops-pulse-bice.vercel.app) |
 | **Backend Health Endpoint (Render)** | [https://opspulse-zvte.onrender.com/api/health](https://opspulse-zvte.onrender.com/api/health) |
 | **Demo Login Credentials** | Email: `demoaccount@gmail.com` \| Password: `demo123!` |
 | **Walkthrough Video (Loom / MP4)** | `_[Add 2–5 min walkthrough video URL here]_` |
