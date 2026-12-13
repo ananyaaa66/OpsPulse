@@ -4,6 +4,7 @@ const { z } = require('zod');
 
 if (process.env.NODE_ENV !== 'test') {
   dotenv.config({ path: path.resolve(process.cwd(), '.env') });
+  dotenv.config({ path: path.resolve(__dirname, '../../.env') });
 }
 
 const booleanFromEnv = z
@@ -14,6 +15,7 @@ const booleanFromEnv = z
 const envSchema = z
   .object({
     NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
+    HOST: z.string().trim().min(1).default('0.0.0.0'),
     PORT: z.coerce.number().int().min(1).max(65535).default(5000),
     MONGODB_URI: z.string().trim().min(1, 'MONGODB_URI is required').optional(),
     MONGODB_URI_TEST: z.string().trim().optional(),
@@ -34,6 +36,8 @@ const envSchema = z
       .trim()
       .min(1)
       .default('http://localhost:5173,http://127.0.0.1:5173'),
+    RENDER_EXTERNAL_URL: z.string().trim().optional(),
+    SERVE_CLIENT: booleanFromEnv,
     BCRYPT_SALT_ROUNDS: z.coerce.number().int().min(4).max(15).default(12),
     RATE_LIMIT_WINDOW_MS: z.coerce.number().int().positive().default(15 * 60 * 1000),
     RATE_LIMIT_MAX_AUTH: z.coerce.number().int().positive().default(20),
@@ -82,11 +86,16 @@ function loadEnv(sourceEnv = process.env) {
     .map((origin) => origin.trim())
     .filter(Boolean);
 
+  const renderExternalOrigin = data.RENDER_EXTERNAL_URL
+    ? data.RENDER_EXTERNAL_URL.replace(/\/+$/, '')
+    : undefined;
+
   return {
     ...data,
     COOKIE_SAME_SITE: cookieSameSite,
     COOKIE_SECURE: cookieSecure,
     CLIENT_ORIGINS: clientOrigins,
+    RENDER_EXTERNAL_URL: renderExternalOrigin,
   };
 }
 

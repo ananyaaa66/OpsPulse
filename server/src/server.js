@@ -5,8 +5,10 @@ const { app } = require('./app');
 async function startServer() {
   await connectDatabase(env.MONGODB_URI);
 
-  const server = app.listen(env.PORT, () => {
-    console.log(`OpsPulse API listening on port ${env.PORT} (${env.NODE_ENV})`);
+  const server = app.listen(env.PORT, env.HOST, () => {
+    console.log(
+      `OpsPulse server listening on http://${env.HOST}:${env.PORT} (${env.NODE_ENV})`
+    );
   });
 
   const shutdown = async (signal) => {

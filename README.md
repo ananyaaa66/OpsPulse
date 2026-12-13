@@ -342,7 +342,9 @@ Defined and validated at startup in [env.js](server/src/config/env.js) from [ser
 | Variable | Required | Default | Description |
 | --- | --- | --- | --- |
 | `NODE_ENV` | No | `development` | `development`, `test`, or `production` |
-| `PORT` | No | `5000` | Express HTTP port |
+| `HOST` | No | `0.0.0.0` | Network interface to bind Express (`0.0.0.0` required for Render) |
+| `PORT` | No | `5000` | Express HTTP port (Render injects `PORT` dynamically) |
+| `SERVE_CLIENT` | No | `true` (non-test) | Enables Express static serving + React SPA fallback when `client/dist/index.html` exists |
 | `MONGODB_URI` | Yes (non-test) | — | MongoDB Atlas or local MongoDB connection URI |
 | `MONGODB_URI_TEST` | No | — | Optional test DB URI; omits to use `mongodb-memory-server` |
 | `JWT_SECRET` | **Yes** | — | Signing secret, minimum **32 characters** |
@@ -350,8 +352,8 @@ Defined and validated at startup in [env.js](server/src/config/env.js) from [ser
 | `COOKIE_NAME` | No | `opspulse_token` | HTTP-only auth cookie name |
 | `COOKIE_MAX_AGE_MS` | No | `604800000` | Cookie max-age in ms (7 days) |
 | `COOKIE_SECURE` | No | `false` (dev) / `true` (prod) | `'true'` or `'false'`; must be `'true'` if `COOKIE_SAME_SITE=none` |
-| `COOKIE_SAME_SITE` | No | `lax` (dev) / `none` (prod) | `lax`, `strict`, or `none` |
-| `CLIENT_ORIGIN` | No | `http://localhost:5173,http://127.0.0.1:5173` | Comma-separated allowed CORS origins with credentials |
+| `COOKIE_SAME_SITE` | No | `lax` (dev) / `none` (prod) | Set to `lax` with `COOKIE_SECURE=true` for single-service Render HTTPS |
+| `CLIENT_ORIGIN` | No | `http://localhost:5173,http://127.0.0.1:5173` | Comma-separated allowed cross-origins with credentials (same-origin requests and `RENDER_EXTERNAL_URL` are allowed automatically) |
 | `BCRYPT_SALT_ROUNDS` | No | `12` | Password hash cost factor (`4..15`) |
 | `RATE_LIMIT_WINDOW_MS` | No | `900000` | Auth rate-limiter window in ms (15 minutes) |
 | `RATE_LIMIT_MAX_AUTH` | No | `20` | Max auth attempts per window |
@@ -411,10 +413,30 @@ Visit `http://localhost:5173` in your browser. Vite proxies `/api/*` requests di
 To build the static production frontend bundle into `client/dist/`:
 
 ```bash
-cd client
+# From repo root (installs server & client deps and builds client/dist):
 npm run build
-npm run preview
+npm start
 ```
+
+### Deploying as One Render Web Service
+
+OpsPulse is pre-configured to deploy frontend and backend together as a single Node.js Web Service on **Render**:
+
+| Render Setting | Value |
+| --- | --- |
+| **Root Directory** | *(leave blank / repo root)* |
+| **Build Command** | `npm run build` |
+| **Start Command** | `npm start` |
+| **Health Check Path** | `/api/health` |
+
+Set these **Environment Variables** in Render:
+- `NODE_ENV=production`
+- `MONGODB_URI=<your MongoDB Atlas connection string>`
+- `JWT_SECRET=<cryptographically random string >= 32 chars>`
+- `COOKIE_SECURE=true`
+- `COOKIE_SAME_SITE=lax`
+- *(Optional)* `CLIENT_ORIGIN=https://<your-service>.onrender.com` (same-origin requests and `RENDER_EXTERNAL_URL` are automatically permitted)
+- Do **not** set `VITE_API_BASE_URL` so the built React app sends relative `/api/*` calls on the same origin.
 
 ---
 
