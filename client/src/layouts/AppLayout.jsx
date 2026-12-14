@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { Suspense, useState } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
   Activity,
@@ -13,6 +13,8 @@ import {
 import { useAuth } from '../hooks/useAuth';
 import { ErrorBoundary } from '../components/ErrorBoundary';
 import { Button } from '../components/ui/Button';
+import { LoadingState } from '../components/ui/LoadingState';
+import { prefetchRouteModules } from '../lib/routeLoaders';
 import { cn } from '../lib/utils';
 
 const NAV_ITEMS = [
@@ -88,6 +90,8 @@ export function AppLayout() {
                 key={to}
                 to={to}
                 end={end}
+                onMouseEnter={() => prefetchRouteModules(to)}
+                onFocus={() => prefetchRouteModules(to)}
                 onClick={() => setMobileMenuOpen(false)}
                 className={({ isActive }) =>
                   cn(
@@ -205,7 +209,9 @@ export function AppLayout() {
 
         <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6 lg:px-8">
           <ErrorBoundary>
-            <Outlet />
+            <Suspense fallback={<LoadingState label="Loading view..." />}>
+              <Outlet />
+            </Suspense>
           </ErrorBoundary>
         </main>
       </div>

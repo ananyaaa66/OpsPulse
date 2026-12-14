@@ -10,7 +10,8 @@ export function createQueryClient(options = {}) {
   return new QueryClient({
     defaultOptions: {
       queries: {
-        staleTime: 30_000,
+        staleTime: 2 * 60 * 1000,
+        gcTime: 10 * 60 * 1000,
         refetchOnWindowFocus: false,
         retry(failureCount, error) {
           if (error?.status && NON_RETRYABLE_STATUSES.has(error.status)) {

@@ -32,7 +32,9 @@ async function requireAuth(req, res, next) {
       return next(new UnauthorizedError('Invalid authentication token', 'INVALID_TOKEN'));
     }
 
-    const user = await User.findById(decoded.sub);
+    const user = await User.findById(decoded.sub)
+      .select('name email createdAt updatedAt')
+      .lean();
     if (!user) {
       return next(new UnauthorizedError('Authentication required', 'UNAUTHORIZED'));
     }

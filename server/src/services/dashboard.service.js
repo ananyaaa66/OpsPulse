@@ -121,7 +121,8 @@ async function getDashboardSummary(ownerId, options = {}) {
     Deployment.find({ ownerId })
       .populate('serviceId', 'name environment operationalStatus')
       .sort({ createdAt: -1, _id: -1 })
-      .limit(recentLimit),
+      .limit(recentLimit)
+      .lean(),
 
     Incident.aggregate([
       { $match: { ownerId: ownerObjectId } },

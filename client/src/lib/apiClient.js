@@ -34,7 +34,7 @@ export function resolveApiBaseUrl(rawValue = import.meta.env.VITE_API_BASE_URL) 
 export const apiClient = axios.create({
   baseURL: resolveApiBaseUrl(),
   withCredentials: true,
-  timeout: 45000,
+  timeout: 65000,
   headers: {
     'Content-Type': 'application/json',
   },

@@ -111,7 +111,8 @@ async function listServices(ownerId, query = {}) {
     Service.find(filter)
       .sort({ [sortField]: sortDirection, _id: sortDirection })
       .skip(skip)
-      .limit(limit),
+      .limit(limit)
+      .lean(),
     Service.countDocuments(filter),
   ]);
 
@@ -125,7 +126,7 @@ async function listServices(ownerId, query = {}) {
  * Fetches a single service owned by the authenticated user.
  */
 async function getServiceById(ownerId, serviceId) {
-  const service = await Service.findOne({ _id: serviceId, ownerId });
+  const service = await Service.findOne({ _id: serviceId, ownerId }).lean();
   if (!service) {
     throw new NotFoundError('Service not found', 'SERVICE_NOT_FOUND');
   }

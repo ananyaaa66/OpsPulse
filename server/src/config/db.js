@@ -23,6 +23,9 @@ async function connectDatabase(mongoUri) {
 
   await mongoose.connect(mongoUri, {
     serverSelectionTimeoutMS: 5000,
+    socketTimeoutMS: 45000,
+    maxPoolSize: 10,
+    minPoolSize: process.env.NODE_ENV === 'production' ? 1 : 0,
   });
 
   return mongoose.connection;

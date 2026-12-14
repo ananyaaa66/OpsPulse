@@ -192,7 +192,8 @@ async function listIncidents(ownerId, query = {}) {
       .populate('updates.createdBy', 'name email')
       .sort({ [sortField]: sortDirection, _id: sortDirection })
       .skip(skip)
-      .limit(limit),
+      .limit(limit)
+      .lean(),
     Incident.countDocuments(filter),
   ]);
 
@@ -208,7 +209,8 @@ async function listIncidents(ownerId, query = {}) {
 async function getIncidentById(ownerId, incidentId) {
   const incident = await Incident.findOne({ _id: incidentId, ownerId })
     .populate('serviceId', 'name environment operationalStatus')
-    .populate('updates.createdBy', 'name email');
+    .populate('updates.createdBy', 'name email')
+    .lean();
 
   if (!incident) {
     throw new NotFoundError('Incident not found', 'INCIDENT_NOT_FOUND');

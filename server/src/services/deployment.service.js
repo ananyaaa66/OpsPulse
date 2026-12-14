@@ -126,7 +126,8 @@ async function listDeployments(ownerId, query = {}) {
       .populate('serviceId', 'name environment operationalStatus')
       .sort({ [sortField]: sortDirection, _id: sortDirection })
       .skip(skip)
-      .limit(limit),
+      .limit(limit)
+      .lean(),
     Deployment.countDocuments(filter),
   ]);
 
@@ -140,10 +141,9 @@ async function listDeployments(ownerId, query = {}) {
  * Fetches a single deployment owned by the authenticated user.
  */
 async function getDeploymentById(ownerId, deploymentId) {
-  const deployment = await Deployment.findOne({ _id: deploymentId, ownerId }).populate(
-    'serviceId',
-    'name environment operationalStatus'
-  );
+  const deployment = await Deployment.findOne({ _id: deploymentId, ownerId })
+    .populate('serviceId', 'name environment operationalStatus')
+    .lean();
 
   if (!deployment) {
     throw new NotFoundError('Deployment not found', 'DEPLOYMENT_NOT_FOUND');

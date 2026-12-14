@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { queryKeys } from '../../lib/queryKeys';
 import {
   addIncidentUpdate,
@@ -13,6 +13,7 @@ export function useIncidents(filters = {}, options = {}) {
   return useQuery({
     queryKey: queryKeys.incidents.list(filters),
     queryFn: () => fetchIncidents(filters),
+    placeholderData: keepPreviousData,
     ...options,
   });
 }

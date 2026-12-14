@@ -8,7 +8,13 @@ export function ProtectedRoute() {
   const location = useLocation();
 
   if (isLoading) {
-    return <LoadingState fullScreen label="Checking authentication..." />;
+    return (
+      <LoadingState
+        fullScreen
+        label="Checking authentication..."
+        slowHint="Waking up the OpsPulse API server — first visit after inactivity may take 30–50 seconds."
+      />
+    );
   }
 
   if (authError) {

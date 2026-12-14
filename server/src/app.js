@@ -1,6 +1,7 @@
 const fs = require('fs');
 const path = require('path');
 const express = require('express');
+const compression = require('compression');
 const cors = require('cors');
 const helmet = require('helmet');
 const morgan = require('morgan');
@@ -83,6 +84,7 @@ function createApp(options = {}) {
 
   app.use(express.json({ limit: '100kb' }));
   app.use(cookieParser());
+  app.use(compression());
 
   app.use('/api', createApiRouter({ authRateLimiter: options.authRateLimiter }));
   app.use('/api', notFoundMiddleware);

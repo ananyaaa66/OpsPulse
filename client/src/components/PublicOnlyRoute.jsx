@@ -6,7 +6,13 @@ export function PublicOnlyRoute() {
   const { isAuthenticated, isLoading } = useAuth();
 
   if (isLoading) {
-    return <LoadingState fullScreen label="Loading OpsPulse..." />;
+    return (
+      <LoadingState
+        fullScreen
+        label="Loading OpsPulse..."
+        slowHint="Waking up the OpsPulse API server — first visit after inactivity may take 30–50 seconds."
+      />
+    );
   }
 
   if (isAuthenticated) {

@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { queryKeys } from '../../lib/queryKeys';
 import {
   createDeployment,
@@ -11,6 +11,7 @@ export function useDeployments(filters = {}, options = {}) {
   return useQuery({
     queryKey: queryKeys.deployments.list(filters),
     queryFn: () => fetchDeployments(filters),
+    placeholderData: keepPreviousData,
     ...options,
   });
 }
