@@ -193,4 +193,24 @@ describe('Authentication, Axios Config & Protected Routes', () => {
       await screen.findByRole('heading', { name: /sign in/i })
     ).toBeInTheDocument();
   });
+
+  it('shows demo credential placeholders and fills them with Fill Demo button', async () => {
+    const user = userEvent.setup();
+    vi.spyOn(apiClient, 'get').mockRejectedValueOnce(
+      new ApiError('Authentication required', 401, 'AUTH_REQUIRED')
+    );
+
+    renderWithProviders(<App />, { initialEntries: ['/login'] });
+
+    const emailInput = await screen.findByLabelText(/email/i);
+    const passwordInput = screen.getByLabelText(/password/i);
+
+    expect(emailInput).toHaveAttribute('placeholder', 'demoaccount@gmail.com');
+    expect(passwordInput).toHaveAttribute('placeholder', 'demo123!');
+
+    await user.click(screen.getByRole('button', { name: /fill demo/i }));
+
+    expect(emailInput).toHaveValue('demoaccount@gmail.com');
+    expect(passwordInput).toHaveValue('demo123!');
+  });
 });

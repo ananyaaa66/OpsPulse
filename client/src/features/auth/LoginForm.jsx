@@ -17,11 +17,18 @@ export function LoginForm() {
   const {
     register,
     handleSubmit,
+    setValue,
     formState: { errors, isSubmitting },
   } = useForm({
     resolver: zodResolver(loginSchema),
     defaultValues: { email: '', password: '' },
   });
+
+  function handleFillDemo() {
+    setServerError(null);
+    setValue('email', 'demoaccount@gmail.com', { shouldValidate: true });
+    setValue('password', 'demo123!', { shouldValidate: true });
+  }
 
   const redirectTo = location.state?.from?.pathname || '/';
 
@@ -58,7 +65,7 @@ export function LoginForm() {
           id="login-email"
           type="email"
           autoComplete="email"
-          placeholder="engineer@company.com"
+          placeholder="demoaccount@gmail.com"
           hasError={Boolean(errors.email)}
           {...register('email')}
         />
@@ -74,11 +81,27 @@ export function LoginForm() {
           id="login-password"
           type="password"
           autoComplete="current-password"
-          placeholder="Enter your password"
+          placeholder="demo123!"
           hasError={Boolean(errors.password)}
           {...register('password')}
         />
       </FormField>
+
+      <div className="flex items-center justify-between gap-2 rounded-lg border border-slate-800 bg-slate-900/70 px-3 py-2 text-xs">
+        <div className="text-slate-400">
+          <span className="font-medium text-slate-300">Demo:</span>{' '}
+          <span className="font-mono text-slate-300">demoaccount@gmail.com</span>{' '}
+          <span className="text-slate-500">/</span>{' '}
+          <span className="font-mono text-slate-300">demo123!</span>
+        </div>
+        <button
+          type="button"
+          onClick={handleFillDemo}
+          className="shrink-0 font-medium text-indigo-400 hover:text-indigo-300"
+        >
+          Fill Demo
+        </button>
+      </div>
 
       <Button type="submit" className="w-full" isLoading={isSubmitting}>
         Sign in

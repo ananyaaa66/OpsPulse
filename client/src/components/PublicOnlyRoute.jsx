@@ -1,19 +1,14 @@
+import { useEffect } from 'react';
 import { Navigate, Outlet } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
-import { LoadingState } from './ui/LoadingState';
+import { prefetchRouteModules } from '../lib/routeLoaders';
 
 export function PublicOnlyRoute() {
-  const { isAuthenticated, isLoading } = useAuth();
+  const { isAuthenticated } = useAuth();
 
-  if (isLoading) {
-    return (
-      <LoadingState
-        fullScreen
-        label="Loading OpsPulse..."
-        slowHint="Waking up the OpsPulse API server — first visit after inactivity may take 30–50 seconds."
-      />
-    );
-  }
+  useEffect(() => {
+    prefetchRouteModules('/');
+  }, []);
 
   if (isAuthenticated) {
     return <Navigate to="/" replace />;

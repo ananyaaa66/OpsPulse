@@ -2,15 +2,20 @@ name: Keep Render Backend Warm
 
 on:
   schedule:
-    - cron: '*/10 * * * *'
+    - cron: '*/5 * * * *'
+  push:
+    paths:
+      - '.github/workflows/keep-alive.yml'
   workflow_dispatch:
 
 jobs:
   ping-health:
     runs-on: ubuntu-latest
+    env:
+      OPSPULSE_HEALTH_URL: ${{ vars.OPSPULSE_HEALTH_URL }}
     steps:
       - name: Ping backend health endpoint
         run: |
-          HEALTH_URL="${{ vars.OPSPULSE_HEALTH_URL != '' && vars.OPSPULSE_HEALTH_URL || 'https://opspulse-zvte.onrender.com/api/health' }}"
+          HEALTH_URL="${OPSPULSE_HEALTH_URL:-https://opspulse-zvte.onrender.com/api/health}"
           curl -fsS --retry 2 --max-time 60 "$HEALTH_URL"
           echo ""
